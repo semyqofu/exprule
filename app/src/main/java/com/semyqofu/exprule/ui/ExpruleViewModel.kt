@@ -1,0 +1,659 @@
+package com.semyqofu.exprule.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import coil.Coil
+import com.semyqofu.exprule.ExpruleApplication
+import com.semyqofu.exprule.data.download.DownloadOutcome
+import com.semyqofu.exprule.data.download.MediaDownloader
+import com.semyqofu.exprule.data.local.ExpruleStorage
+import com.semyqofu.exprule.data.model.ApiCredentials
+import com.semyqofu.exprule.data.model.AppSettings
+import com.semyqofu.exprule.data.model.FeedSort
+import com.semyqofu.exprule.data.model.MediaFilter
+import com.semyqofu.exprule.data.model.RatingFilter
+import com.semyqofu.exprule.data.model.Rule34Comment
+import com.semyqofu.exprule.data.model.Rule34Post
+import com.semyqofu.exprule.data.model.SavedCollection
+import com.semyqofu.exprule.data.model.TagSuggestion
+import com.semyqofu.exprule.data.remote.Rule34ApiClient
+import com.semyqofu.exprule.data.remote.Rule34AuthException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+enum class AppTab(val title: String) {
+    FEED("Лента"),
+    EXPLORE("Поиск"),
+    FAVORITES("Избранное"),
+    SETTINGS("Настройки")
+}
+
+enum class ViewerSource {
+    FEED,
+    FAVORITES
+}
+
+data class ViewerSession(
+    val source: ViewerSource,
+    val initialIndex: Int,
+    val snapshotPosts: List<Rule34Post>
+)
+
+sealed interface UiEvent {
+    data class Snackbar(val message: String, val openUri: Uri? = null, val mimeType: String? = null) : UiEvent
+    data class ShareFile(val uri: Uri, val mimeType: String, val postId: Long) : UiEvent
+}
+
+data class ExpruleUiState(
+    val selectedTab: AppTab = AppTab.FEED,
+    val credentials: ApiCredentials = ApiCredentials(),
+    val showAuthScreen: Boolean = false,
+    val authValidating: Boolean = false,
+    val authError: String? = null,
+
+    // Feed state
+    val posts: List<Rule34Post> = emptyList(),
+    val currentPage: Int = 0,
+    val isLoadingFeed: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val hasMore: Boolean = true,
+    val feedError: String? = null,
+    val feedRequiresAuth: Boolean = false,
+
+    // Active query & filters
+    val activeTags: List<String> = emptyList(),
+    val sort: FeedSort = FeedSort.NEWEST,
+    val ratingFilter: RatingFilter = RatingFilter.ALL,
+    val mediaFilter: MediaFilter = MediaFilter.ALL,
+
+    // Search & Explore
+    val searchInput: String = "",
+    val suggestions: List<TagSuggestion> = emptyList(),
+    val isSearchingTags: Boolean = false,
+    val searchHistory: List<String> = emptyList(),
+    val collections: List<SavedCollection> = emptyList(),
+
+    // Favorites
+    val favorites: List<Rule34Post> = emptyList(),
+    val favoriteIds: Set<Long> = emptySet(),
+    val favoritesQuery: String = "",
+    val favoritesSortByScore: Boolean = false,
+
+    // Viewer
+    val viewerSession: ViewerSession? = null,
+    val commentsByPost: Map<Long, List<Rule34Comment>> = emptyMap(),
+    val loadingCommentsPostId: Long? = null,
+
+    // Downloads
+    val downloadProgress: Map<Long, Float> = emptyMap(),
+    val downloadedIds: Set<Long> = emptySet(),
+    val isPreparingShare: Boolean = false,
+
+    // Settings & Cache
+    val settings: AppSettings = AppSettings(),
+    val cacheSizeBytes: Long = 0L
+) {
+    val activeQueryDisplay: String
+        get() = activeTags.joinToString(" ")
+
+    val filteredFavorites: List<Rule34Post>
+        get() {
+            val q = favoritesQuery.trim().lowercase()
+            val list = if (q.isBlank()) {
+                favorites
+            } else {
+                favorites.filter { post ->
+                    post.tags.lowercase().contains(q) || post.id.toString().contains(q)
+                }
+            }
+            return if (favoritesSortByScore) list.sortedByDescending { it.score } else list
+        }
+}
+
+class ExpruleViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as ExpruleApplication
+    private val storage = ExpruleStorage(application)
+    private val api = Rule34ApiClient(app.sharedOkHttpClient)
+    private val downloader = MediaDownloader(application, app.sharedOkHttpClient)
+
+    private val _uiState = MutableStateFlow(ExpruleUiState())
+    val uiState: StateFlow<ExpruleUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
+    val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    private var feedJob: Job? = null
+    private var autocompleteJob: Job? = null
+
+    init {
+        val creds = storage.loadCredentials()
+        val favs = storage.loadFavorites()
+        val collections = storage.loadCollections()
+        val history = storage.loadSearchHistory()
+        val downloaded = storage.loadDownloadedIds()
+        val settings = storage.loadSettings()
+
+        _uiState.update {
+            it.copy(
+                credentials = creds,
+                showAuthScreen = !creds.isConfigured,
+                favorites = favs,
+                favoriteIds = favs.map { p -> p.id }.toSet(),
+                collections = collections,
+                searchHistory = history,
+                downloadedIds = downloaded,
+                settings = settings
+            )
+        }
+        refreshCacheSize()
+        if (creds.isConfigured) {
+            loadFeed(reset = true)
+        }
+    }
+
+    fun selectTab(tab: AppTab) {
+        _uiState.update { it.copy(selectedTab = tab) }
+        if (tab == AppTab.SETTINGS) {
+            refreshCacheSize()
+        }
+    }
+
+    fun openAuthScreen() {
+        _uiState.update { it.copy(showAuthScreen = true, authError = null) }
+    }
+
+    fun dismissAuthScreen(continueWithoutAuth: Boolean = false) {
+        _uiState.update { it.copy(showAuthScreen = false, authError = null) }
+        if (continueWithoutAuth && _uiState.value.posts.isEmpty()) {
+            loadFeed(reset = true)
+        }
+    }
+
+    fun authenticateWithApi(userId: String, apiKey: String) {
+        val creds = ApiCredentials(userId = userId.trim(), apiKey = apiKey.trim())
+        viewModelScope.launch {
+            _uiState.update { it.copy(authValidating = true, authError = null) }
+            val result = api.verifyCredentials(creds)
+            result.fold(
+                onSuccess = {
+                    storage.saveCredentials(creds)
+                    _uiState.update {
+                        it.copy(
+                            credentials = creds,
+                            authValidating = false,
+                            authError = null,
+                            showAuthScreen = false,
+                            feedRequiresAuth = false
+                        )
+                    }
+                    _events.tryEmit(UiEvent.Snackbar("API подключён! Добро пожаловать в Exprule"))
+                    loadFeed(reset = true)
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            authValidating = false,
+                            authError = error.message ?: "Не удалось проверить API ключи"
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun logoutApi() {
+        storage.clearCredentials()
+        _uiState.update {
+            it.copy(
+                credentials = ApiCredentials(),
+                posts = emptyList(),
+                showAuthScreen = true,
+                feedRequiresAuth = true,
+                authError = null
+            )
+        }
+        _events.tryEmit(UiEvent.Snackbar("Выход из API выполнен"))
+    }
+
+    private fun buildEffectiveQuery(state: ExpruleUiState): String {
+        val tokens = mutableListOf<String>()
+        tokens.addAll(state.activeTags.filter { it.isNotBlank() })
+
+        if (state.ratingFilter.tagToken.isNotBlank() &&
+            tokens.none { it.startsWith("rating:", ignoreCase = true) }
+        ) {
+            tokens.add(state.ratingFilter.tagToken)
+        }
+
+        if (state.mediaFilter.tagToken.isNotBlank()) {
+            tokens.addAll(state.mediaFilter.tagToken.split(" ").filter { it.isNotBlank() })
+        }
+
+        if (state.sort.tagToken.isNotBlank() &&
+            tokens.none { it.startsWith("sort:", ignoreCase = true) }
+        ) {
+            tokens.add(state.sort.tagToken)
+        }
+
+        // Apply user global blacklist unless tag is explicitly requested
+        val explicitPositive = tokens.filter { !it.startsWith("-") }.map { it.lowercase() }.toSet()
+        state.settings.blacklistTags.forEach { blocked ->
+            val clean = blocked.trim().lowercase().removePrefix("-")
+            if (clean.isNotBlank() && clean !in explicitPositive && "-$clean" !in tokens) {
+                tokens.add("-$clean")
+            }
+        }
+
+        return tokens.distinct().joinToString(" ")
+    }
+
+    fun loadFeed(reset: Boolean = true, isPullRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (!reset && (current.isLoadingFeed || current.isLoadingMore || !current.hasMore)) return
+
+        feedJob?.cancel()
+        val nextPage = if (reset) 0 else current.currentPage + 1
+
+        feedJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoadingFeed = reset && !isPullRefresh,
+                    isRefreshing = isPullRefresh,
+                    isLoadingMore = !reset,
+                    feedError = null,
+                    feedRequiresAuth = false
+                )
+            }
+
+            val query = buildEffectiveQuery(_uiState.value)
+            try {
+                val fetched = api.fetchPosts(
+                    tags = query,
+                    page = nextPage,
+                    limit = 40,
+                    credentials = _uiState.value.credentials
+                )
+
+                val blockedLower = _uiState.value.settings.blacklistTags
+                    .map { it.trim().lowercase().removePrefix("-") }
+                    .filter { it.isNotBlank() }
+                    .toSet()
+                val explicitPositive = _uiState.value.activeTags
+                    .filter { !it.startsWith("-") }
+                    .map { it.lowercase() }
+                    .toSet()
+                val effectiveLocalBlock = blockedLower - explicitPositive
+
+                val cleanFetched = if (effectiveLocalBlock.isEmpty()) {
+                    fetched
+                } else {
+                    fetched.filter { post ->
+                        post.tagList.none { tag -> tag.lowercase() in effectiveLocalBlock }
+                    }
+                }
+
+                _uiState.update { state ->
+                    val merged = if (reset) {
+                        cleanFetched
+                    } else {
+                        val existingIds = state.posts.mapTo(HashSet()) { it.id }
+                        state.posts + cleanFetched.filter { it.id !in existingIds }
+                    }
+                    state.copy(
+                        posts = merged,
+                        currentPage = nextPage,
+                        isLoadingFeed = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        hasMore = fetched.size >= 20,
+                        feedError = null,
+                        feedRequiresAuth = false
+                    )
+                }
+            } catch (authEx: Rule34AuthException) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingFeed = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        feedError = authEx.message,
+                        feedRequiresAuth = true
+                    )
+                }
+            } catch (e: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingFeed = false,
+                        isRefreshing = false,
+                        isLoadingMore = false,
+                        feedError = e.message ?: "Не удалось загрузить ленту"
+                    )
+                }
+            }
+        }
+    }
+
+    fun setSort(sort: FeedSort) {
+        if (_uiState.value.sort == sort && sort != FeedSort.RANDOM) return
+        _uiState.update { it.copy(sort = sort) }
+        loadFeed(reset = true)
+    }
+
+    fun setRatingFilter(filter: RatingFilter) {
+        if (_uiState.value.ratingFilter == filter) return
+        _uiState.update { it.copy(ratingFilter = filter) }
+        loadFeed(reset = true)
+    }
+
+    fun setMediaFilter(filter: MediaFilter) {
+        if (_uiState.value.mediaFilter == filter) return
+        _uiState.update { it.copy(mediaFilter = filter) }
+        loadFeed(reset = true)
+    }
+
+    fun updateSearchInput(input: String) {
+        _uiState.update { it.copy(searchInput = input) }
+        val activeToken = input.substringAfterLast(' ').trim()
+        autocompleteJob?.cancel()
+        if (activeToken.removePrefix("-").length < 2) {
+            _uiState.update { it.copy(suggestions = emptyList(), isSearchingTags = false) }
+            return
+        }
+        autocompleteJob = viewModelScope.launch {
+            delay(220)
+            _uiState.update { it.copy(isSearchingTags = true) }
+            val result = api.autocompleteTags(activeToken)
+            _uiState.update { it.copy(suggestions = result, isSearchingTags = false) }
+        }
+    }
+
+    fun applySearchString(rawQuery: String, switchToFeed: Boolean = true) {
+        val tokens = rawQuery.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.distinct()
+        val normalized = tokens.joinToString(" ")
+        if (normalized.isNotBlank()) {
+            val updatedHistory = (listOf(normalized) + _uiState.value.searchHistory.filter { it != normalized }).take(30)
+            storage.saveSearchHistory(updatedHistory)
+            _uiState.update { it.copy(searchHistory = updatedHistory) }
+        }
+        _uiState.update {
+            it.copy(
+                activeTags = tokens,
+                searchInput = "",
+                suggestions = emptyList(),
+                selectedTab = if (switchToFeed) AppTab.FEED else it.selectedTab
+            )
+        }
+        loadFeed(reset = true)
+    }
+
+    fun addTagToQuery(tag: String, exclude: Boolean = false, switchToFeed: Boolean = true) {
+        val clean = tag.trim().removePrefix("-")
+        if (clean.isBlank()) return
+        val formatted = if (exclude) "-$clean" else clean
+        val current = _uiState.value.activeTags.filterNot {
+            it.equals(clean, ignoreCase = true) || it.equals("-$clean", ignoreCase = true)
+        }
+        val next = current + formatted
+        applySearchString(next.joinToString(" "), switchToFeed = switchToFeed)
+    }
+
+    fun searchSingleTag(tag: String) {
+        closeViewer()
+        applySearchString(tag.trim(), switchToFeed = true)
+    }
+
+    fun removeActiveTag(tag: String) {
+        val next = _uiState.value.activeTags.filterNot { it == tag }
+        _uiState.update { it.copy(activeTags = next) }
+        loadFeed(reset = true)
+    }
+
+    fun toggleTagNegation(tag: String) {
+        val toggled = if (tag.startsWith("-")) tag.removePrefix("-") else "-$tag"
+        val next = _uiState.value.activeTags.map { if (it == tag) toggled else it }
+        _uiState.update { it.copy(activeTags = next) }
+        loadFeed(reset = true)
+    }
+
+    fun clearAllTags() {
+        _uiState.update {
+            it.copy(
+                activeTags = emptyList(),
+                ratingFilter = RatingFilter.ALL,
+                mediaFilter = MediaFilter.ALL,
+                sort = FeedSort.NEWEST
+            )
+        }
+        loadFeed(reset = true)
+    }
+
+    fun removeHistoryItem(query: String) {
+        val updated = _uiState.value.searchHistory.filterNot { it == query }
+        storage.saveSearchHistory(updated)
+        _uiState.update { it.copy(searchHistory = updated) }
+    }
+
+    fun clearSearchHistory() {
+        storage.saveSearchHistory(emptyList())
+        _uiState.update { it.copy(searchHistory = emptyList()) }
+    }
+
+    fun saveCurrentQueryAsCollection(name: String) {
+        val tags = _uiState.value.activeQueryDisplay
+        if (tags.isBlank() || name.isBlank()) return
+        val newCol = SavedCollection(
+            id = UUID.randomUUID().toString(),
+            name = name.trim(),
+            tags = tags
+        )
+        val updated = listOf(newCol) + _uiState.value.collections
+        storage.saveCollections(updated)
+        _uiState.update { it.copy(collections = updated) }
+        _events.tryEmit(UiEvent.Snackbar("Коллекция «${newCol.name}» сохранена"))
+    }
+
+    fun deleteCollection(id: String) {
+        val updated = _uiState.value.collections.filterNot { it.id == id }
+        storage.saveCollections(updated)
+        _uiState.update { it.copy(collections = updated) }
+    }
+
+    fun triggerLuckyPost() {
+        val posts = _uiState.value.posts
+        if (posts.isNotEmpty()) {
+            val randomIndex = posts.indices.random()
+            openViewer(ViewerSource.FEED, randomIndex)
+        } else {
+            setSort(FeedSort.RANDOM)
+        }
+    }
+
+    // --- Favorites ---
+
+    fun toggleFavorite(post: Rule34Post) {
+        val current = _uiState.value.favorites
+        val exists = current.any { it.id == post.id }
+        val updated = if (exists) {
+            current.filterNot { it.id == post.id }
+        } else {
+            listOf(post) + current
+        }
+        storage.saveFavorites(updated)
+        _uiState.update {
+            it.copy(
+                favorites = updated,
+                favoriteIds = updated.map { p -> p.id }.toSet()
+            )
+        }
+        _events.tryEmit(
+            UiEvent.Snackbar(if (exists) "Удалено из избранного" else "Добавлено в избранное")
+        )
+    }
+
+    fun updateFavoritesQuery(query: String) {
+        _uiState.update { it.copy(favoritesQuery = query) }
+    }
+
+    fun toggleFavoritesSort() {
+        _uiState.update { it.copy(favoritesSortByScore = !it.favoritesSortByScore) }
+    }
+
+    // --- Fullscreen Viewer ---
+
+    fun openViewer(source: ViewerSource, index: Int) {
+        val list = when (source) {
+            ViewerSource.FEED -> _uiState.value.posts
+            ViewerSource.FAVORITES -> _uiState.value.filteredFavorites
+        }
+        if (list.isEmpty()) return
+        val safeIndex = index.coerceIn(0, list.lastIndex)
+        _uiState.update {
+            it.copy(
+                viewerSession = ViewerSession(
+                    source = source,
+                    initialIndex = safeIndex,
+                    snapshotPosts = list
+                )
+            )
+        }
+    }
+
+    fun closeViewer() {
+        _uiState.update { it.copy(viewerSession = null) }
+    }
+
+    fun loadCommentsForPost(postId: Long) {
+        if (_uiState.value.commentsByPost.containsKey(postId)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(loadingCommentsPostId = postId) }
+            val comments = api.fetchComments(postId, _uiState.value.credentials)
+            _uiState.update {
+                it.copy(
+                    commentsByPost = it.commentsByPost + (postId to comments),
+                    loadingCommentsPostId = if (it.loadingCommentsPostId == postId) null else it.loadingCommentsPostId
+                )
+            }
+        }
+    }
+
+    // --- Downloads & Sharing ---
+
+    fun downloadPost(post: Rule34Post) {
+        if (_uiState.value.downloadProgress.containsKey(post.id)) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(downloadProgress = it.downloadProgress + (post.id to 0.05f)) }
+            val result = downloader.downloadPost(post) { progress ->
+                _uiState.update { it.copy(downloadProgress = it.downloadProgress + (post.id to progress)) }
+            }
+            _uiState.update { it.copy(downloadProgress = it.downloadProgress - post.id) }
+            result.fold(
+                onSuccess = { outcome: DownloadOutcome ->
+                    val updatedIds = _uiState.value.downloadedIds + post.id
+                    storage.saveDownloadedIds(updatedIds)
+                    _uiState.update { it.copy(downloadedIds = updatedIds) }
+                    _events.tryEmit(
+                        UiEvent.Snackbar(
+                            message = "Сохранено: ${outcome.fileName}",
+                            openUri = outcome.uri,
+                            mimeType = outcome.mimeType
+                        )
+                    )
+                },
+                onFailure = { err ->
+                    _events.tryEmit(
+                        UiEvent.Snackbar("Ошибка загрузки: ${err.message ?: "неизвестно"}")
+                    )
+                }
+            )
+        }
+    }
+
+    fun sharePostMedia(post: Rule34Post) {
+        if (_uiState.value.isPreparingShare) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPreparingShare = true) }
+            val result = downloader.downloadToShareCache(post)
+            _uiState.update { it.copy(isPreparingShare = false) }
+            result.fold(
+                onSuccess = { (uri, mime) ->
+                    _events.tryEmit(UiEvent.ShareFile(uri, mime, post.id))
+                },
+                onFailure = { err ->
+                    _events.tryEmit(UiEvent.Snackbar("Не удалось подготовить файл: ${err.message}"))
+                }
+            )
+        }
+    }
+
+    // --- Settings & Blacklist ---
+
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        val oldBlacklist = _uiState.value.settings.blacklistTags
+        val updated = transform(_uiState.value.settings)
+        storage.saveSettings(updated)
+        _uiState.update { it.copy(settings = updated) }
+        if (updated.blacklistTags != oldBlacklist) {
+            loadFeed(reset = true)
+        }
+    }
+
+    fun addBlacklistTag(tag: String) {
+        val clean = tag.trim().lowercase().removePrefix("-")
+        if (clean.isBlank()) return
+        if (clean in _uiState.value.settings.blacklistTags) return
+        updateSettings { it.copy(blacklistTags = it.blacklistTags + clean) }
+        _events.tryEmit(UiEvent.Snackbar("Тег «$clean» добавлен в чёрный список"))
+    }
+
+    fun removeBlacklistTag(tag: String) {
+        updateSettings { it.copy(blacklistTags = it.blacklistTags.filterNot { t -> t == tag }) }
+    }
+
+    fun togglePrivacyBlur() {
+        updateSettings { it.copy(privacyBlurEnabled = !it.privacyBlurEnabled) }
+    }
+
+    fun refreshCacheSize() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val imageCache = File(app.cacheDir, "image_cache")
+            val sharedCache = File(app.cacheDir, "shared")
+            val size = folderSize(imageCache) + folderSize(sharedCache)
+            _uiState.update { it.copy(cacheSizeBytes = size) }
+        }
+    }
+
+    fun clearImageCache() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val loader = Coil.imageLoader(app)
+                    loader.memoryCache?.clear()
+                    loader.diskCache?.clear()
+                }
+                File(app.cacheDir, "shared").deleteRecursively()
+            }
+            refreshCacheSize()
+            _events.tryEmit(UiEvent.Snackbar("Кэш изображений очищен"))
+        }
+    }
+
+    private fun folderSize(dir: File): Long {
+        if (!dir.exists()) return 0L
+        return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }
+}
