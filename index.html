@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exprule — Rule34-клиент в дизайне Material 3 Expressive</title>
+  <meta name="description" content="Exprule — Android-приложение для просмотра ленты Rule34 на Kotlin и Jetpack Compose в дизайне Material 3 Expressive: пружинная физика, 4 фирменные палитры, AMOLED-режим, Media3 ExoPlayer, умный поиск по тегам и шифрованное хранение API-ключей.">
+  <meta name="theme-color" content="#2E6C18" id="metaThemeColor">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('exprule-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+      var savedPalette = localStorage.getItem('exprule-palette');
+      if (savedPalette === 'cookie' || savedPalette === 'sky' || savedPalette === 'berry' || savedPalette === 'amber') {
+        document.documentElement.setAttribute('data-palette', savedPalette);
+      } else {
+        document.documentElement.setAttribute('data-palette', 'cookie');
+      }
+      var savedAmoled = localStorage.getItem('exprule-amoled');
+      if (savedAmoled === 'true') {
+        document.documentElement.setAttribute('data-amoled', 'true');
+      }
+    } catch (_) {
+      document.documentElement.setAttribute('data-palette', 'cookie');
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+  <!-- Decorative MD3 Expressive backdrop shapes -->
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--primary"></div>
+    <div class="ambient-orb ambient-orb--tertiary"></div>
+    <svg class="ambient-shape ambient-shape--top" viewBox="0 0 200 200">
+      <path d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/>
+    </svg>
+    <svg class="ambient-shape ambient-shape--bottom" viewBox="0 0 200 200">
+      <path d="M198.7,100.0L197.7,106.4L194.0,112.4L186.4,117.2L177.0,120.6L170.4,123.9L169.7,128.9L174.0,136.5L178.6,145.4L180.0,153.5L178.0,159.9L174.1,165.0L168.8,168.8L161.3,169.9L151.9,167.7L143.0,164.3L136.9,164.0L134.2,169.4L132.7,178.8L129.9,188.0L125.2,193.9L119.2,196.7L112.8,197.5L106.3,196.0L100.0,190.7L94.6,182.3L90.1,174.8L85.5,172.9L79.4,177.0L71.7,183.4L63.7,187.6L56.7,187.8L50.7,185.5L45.6,181.4L42.3,175.2L41.9,166.3L43.6,156.4L44.1,149.0L40.1,146.0L31.4,145.8L21.4,145.4L13.7,142.6L9.1,137.6L6.6,131.7L6.1,125.2L8.8,118.1L15.4,111.1L22.8,105.1L26.1,100.0L22.8,94.9L15.4,88.9L8.8,81.9L6.1,74.8L6.6,68.3L9.1,62.4L13.7,57.4L21.4,54.6L31.4,54.2L40.1,54.0L44.1,51.0L43.6,43.6L41.9,33.7L42.3,24.8L45.6,18.6L50.7,14.5L56.7,12.2L63.7,12.4L71.7,16.6L79.4,23.0L85.5,27.1L90.1,25.2L94.6,17.7L100.0,9.3L106.3,4.0L112.8,2.5L119.2,3.3L125.2,6.1L129.9,12.0L132.7,21.2L134.2,30.6L136.9,36.0L143.0,35.7L151.9,32.3L161.3,30.1L168.8,31.2L174.1,35.0L178.0,40.1L180.0,46.5L178.6,54.6L174.0,63.5L169.7,71.1L170.4,76.1L177.0,79.4L186.4,82.8L194.0,87.6L197.7,93.6Z"/>
+    </svg>
+  </div>
+
+  <!-- Top App Bar (MD3 Expressive Floating Pill) -->
+  <header class="top-bar-wrap">
+    <nav class="top-bar" aria-label="Основная навигация">
+      <a class="brand" href="#top">
+        <img class="brand__icon" src="assets/favicon.svg" alt="" width="34" height="34">
+        <span class="brand__name">Exprule</span>
+      </a>
+
+      <div class="top-bar__links">
+        <a class="nav-link" href="#about" data-i18n="nav.about">О проекте</a>
+        <a class="nav-link" href="#features" data-i18n="nav.features">Возможности</a>
+        <a class="nav-link" href="#lab" data-i18n="nav.lab">Интерактив</a>
+        <a class="nav-link" href="#download" data-i18n="nav.download">Скачать</a>
+      </div>
+
+      <div class="top-bar__actions">
+        <button type="button" class="md-icon-btn" id="paletteCycleBtn" aria-label="Сменить фирменную палитру" title="Палитра">
+          <span class="accent-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="md-icon-btn" id="langToggle" aria-label="Switch language" title="RU / EN">
+          <span class="lang-badge" id="langLabel">EN</span>
+        </button>
+        <button type="button" class="md-icon-btn" id="themeToggle" aria-label="Переключить тему" title="Тема">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a class="md-btn md-btn--filled md-btn--compact" href="#download">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span data-i18n="nav.cta">APK</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top" class="page-shell">
+    <!-- Hero Section -->
+    <section class="hero" id="about" aria-labelledby="hero-title">
+      <div class="hero__content">
+        <div class="eyebrow-chip">
+          <svg class="eyebrow-chip__shape" viewBox="0 0 200 200" aria-hidden="true">
+            <path fill="currentColor" d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/>
+          </svg>
+          <span data-i18n="hero.eyebrow">Material 3 Expressive · Android 7.0+ · v1.0.0</span>
+        </div>
+
+        <h1 id="hero-title" class="hero__title" data-i18n="hero.title">
+          Rule34-клиент в дизайне Material 3 Expressive
+        </h1>
+
+        <p class="hero__subtitle" data-i18n="hero.subtitle">
+          <strong>Exprule</strong> создан на <strong>Kotlin</strong> и <strong>Jetpack Compose</strong>: пружинная физика <code>MotionScheme.expressive()</code>, каскадная сетка 2–4 колонки, встроенный <strong>Media3 ExoPlayer</strong>, 4 фирменные палитры, <strong>AMOLED Pure Black</strong> и шифрованное хранение ключей API.
+        </p>
+
+        <div class="hero__actions">
+          <a class="md-btn md-btn--filled md-btn--xl" href="https://github.com/semyqofu/Exprule/releases/latest" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span data-i18n="hero.download">Релизы на GitHub</span>
+          </a>
+
+          <a class="md-btn md-btn--tonal md-btn--xl" href="#lab">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="2" width="16" height="20" rx="4"></rect>
+              <line x1="10" y1="18" x2="14" y2="18"></line>
+            </svg>
+            <span data-i18n="hero.tryLab">Скриншоты и демо</span>
+          </a>
+
+          <a class="md-btn md-btn--outlined md-btn--xl" href="https://github.com/semyqofu/Exprule" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+            </svg>
+            <span data-i18n="hero.github">GitHub</span>
+          </a>
+        </div>
+
+        <dl class="hero__stats" aria-label="Ключевые показатели Exprule">
+          <div class="stat-pill">
+            <dt data-i18n="stats.uiLabel">Дизайн</dt>
+            <dd>M3E · Spring</dd>
+          </div>
+          <div class="stat-pill">
+            <dt data-i18n="stats.mediaLabel">Медиа</dt>
+            <dd>GIF · MP4 · WebM</dd>
+          </div>
+          <div class="stat-pill">
+            <dt data-i18n="stats.secLabel">API-ключи</dt>
+            <dd>Encrypted</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Interactive MD3 Expressive Exprule Phone Stage -->
+      <div class="hero__stage">
+        <div class="stage-backdrop" aria-hidden="true">
+          <svg class="stage-cookie" viewBox="0 0 200 200">
+            <path fill="currentColor" d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/>
+          </svg>
+        </div>
+
+        <div class="stage-column">
+          <div class="demo-phone" role="region" aria-label="Интерактивный макет приложения Exprule">
+            <!-- Feed View -->
+            <div class="phone-view is-active" id="phoneViewFeed">
+              <div class="phone-search-row">
+                <img class="phone-mascot" src="assets/favicon.svg" alt="" width="34" height="34">
+                <button type="button" class="phone-search-pill" id="phoneOpenSearch" aria-label="Открыть поиск по тегам">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                  </svg>
+                  <span id="phoneSearchLabel" data-i18n="phone.searchHint">Поиск по тегам Rule34…</span>
+                </button>
+                <button type="button" class="phone-circle-btn is-active" id="phoneBlurToggle" aria-label="Включить или выключить блюр ленты" aria-pressed="true" title="Блюр ленты">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"></path>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+                <button type="button" class="phone-circle-btn" id="phoneGridToggle" aria-label="Сменить число колонок" title="Колонки">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="2"></rect>
+                    <rect x="13" y="3" width="8" height="8" rx="2"></rect>
+                    <rect x="3" y="13" width="8" height="8" rx="2"></rect>
+                    <rect x="13" y="13" width="8" height="8" rx="2"></rect>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="phone-chips" role="group" aria-label="Сортировка ленты">
+                <button type="button" class="phone-chip is-active" data-sort="newest" data-i18n="phone.sortNew">Новые</button>
+                <button type="button" class="phone-chip" data-sort="top" data-i18n="phone.sortTop">Топ</button>
+                <button type="button" class="phone-chip" data-sort="updated" data-i18n="phone.sortUpd">Обновл.</button>
+                <button type="button" class="phone-chip" data-sort="random" data-i18n="phone.sortRnd">Случайно</button>
+              </div>
+
+              <div class="phone-grid is-blurred" id="phoneFeedGrid" aria-live="polite"></div>
+
+              <button type="button" class="phone-fab" id="phoneDiceBtn" aria-label="Перемешать ленту" title="Случайная лента">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                  <circle cx="8.5" cy="8.5" r="1" fill="currentColor"></circle>
+                  <circle cx="15.5" cy="8.5" r="1" fill="currentColor"></circle>
+                  <circle cx="12" cy="12" r="1" fill="currentColor"></circle>
+                  <circle cx="8.5" cy="15.5" r="1" fill="currentColor"></circle>
+                  <circle cx="15.5" cy="15.5" r="1" fill="currentColor"></circle>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Search View -->
+            <div class="phone-view" id="phoneViewSearch" hidden>
+              <h3 class="phone-view-title" data-i18n="phone.searchTitle">Поиск по тегам</h3>
+              <div class="phone-search-input-row">
+                <div class="phone-search-pill phone-search-pill--grow">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                  </svg>
+                  <input type="text" id="phoneTagInput" class="phone-input" placeholder="highres score:>100" aria-label="Теги поиска">
+                </div>
+                <button type="button" class="phone-circle-btn phone-circle-btn--primary" id="phoneApplyTagBtn" aria-label="Применить тег">+</button>
+              </div>
+
+              <div class="phone-subhead" data-i18n="phone.quickTags">Быстрые теги</div>
+              <div class="phone-quick-tags" id="phoneQuickTags">
+                <button type="button" class="tag-pill" data-tag="highres">highres</button>
+                <button type="button" class="tag-pill" data-tag="absurdres">absurdres</button>
+                <button type="button" class="tag-pill" data-tag="animated">animated</button>
+                <button type="button" class="tag-pill" data-tag="video">video</button>
+                <button type="button" class="tag-pill" data-tag="rating:safe">rating:safe</button>
+                <button type="button" class="tag-pill" data-tag="-ai_generated">-ai_generated</button>
+              </div>
+
+              <div class="phone-subhead" data-i18n="phone.presets">Коллекции и пресеты</div>
+              <div class="phone-preset-list">
+                <button type="button" class="phone-preset" data-preset="highres score:>100">
+                  <strong data-i18n="phone.preset1">High-Res Шедевры</strong>
+                  <span>highres score:>100</span>
+                </button>
+                <button type="button" class="phone-preset" data-preset="animated score:>50">
+                  <strong data-i18n="phone.preset2">Анимации и GIF</strong>
+                  <span>animated score:>50</span>
+                </button>
+                <button type="button" class="phone-preset" data-preset="rating:safe score:>50">
+                  <strong data-i18n="phone.preset3">Безопасная лента</strong>
+                  <span>rating:safe score:>50</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Favorites View -->
+            <div class="phone-view" id="phoneViewFavorites" hidden>
+              <div class="phone-fav-head">
+                <h3 class="phone-view-title" data-i18n="phone.favTitle">Избранное</h3>
+                <span class="phone-count-pill" id="phoneFavCountHeading">2</span>
+              </div>
+              <div class="phone-grid is-blurred" id="phoneFavGrid"></div>
+            </div>
+
+            <!-- Settings View -->
+            <div class="phone-view" id="phoneViewSettings" hidden>
+              <h3 class="phone-view-title" data-i18n="phone.settingsTitle">Оформление M3E</h3>
+              <div class="phone-settings-card">
+                <span class="phone-settings-label" data-i18n="phone.themeLabel">Тема приложения</span>
+                <div class="phone-seg-group" role="group" aria-label="Выбор темы">
+                  <button type="button" class="phone-seg" data-theme-pick="system" data-i18n="phone.themeSys">Система</button>
+                  <button type="button" class="phone-seg" data-theme-pick="light" data-i18n="phone.themeLight">Светлая</button>
+                  <button type="button" class="phone-seg" data-theme-pick="dark" data-i18n="phone.themeDark">Тёмная</button>
+                </div>
+
+                <span class="phone-settings-label" data-i18n="phone.paletteLabel">Фирменная палитра</span>
+                <div class="phone-cookie-grid" id="phoneCookieGrid">
+                  <button type="button" class="cookie-swatch-btn is-active" data-palette-pick="cookie" aria-pressed="true">
+                    <span class="cookie-swatch" style="--swatch:#3E8E26">
+                      <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="currentColor" d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/></svg>
+                      <span class="cookie-check" aria-hidden="true">✓</span>
+                    </span>
+                    <small data-i18n="palette.cookie">Печенька</small>
+                  </button>
+                  <button type="button" class="cookie-swatch-btn" data-palette-pick="sky" aria-pressed="false">
+                    <span class="cookie-swatch" style="--swatch:#006495">
+                      <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="currentColor" d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/></svg>
+                      <span class="cookie-check" aria-hidden="true">✓</span>
+                    </span>
+                    <small data-i18n="palette.sky">Небо</small>
+                  </button>
+                  <button type="button" class="cookie-swatch-btn" data-palette-pick="berry" aria-pressed="false">
+                    <span class="cookie-swatch" style="--swatch:#9C3869">
+                      <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="currentColor" d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/></svg>
+                      <span class="cookie-check" aria-hidden="true">✓</span>
+                    </span>
+                    <small data-i18n="palette.berry">Ягода</small>
+                  </button>
+                  <button type="button" class="cookie-swatch-btn" data-palette-pick="amber" aria-pressed="false">
+                    <span class="cookie-swatch" style="--swatch:#8C5000">
+                      <svg viewBox="0 0 200 200" aria-hidden="true"><path fill="currentColor" d="M100.0,12.0L106.5,7.2L113.4,4.9L120.0,6.0L125.6,10.6L130.1,17.3L133.8,24.2L137.5,29.4L142.3,32.2L148.8,32.8L156.6,32.6L164.6,33.1L171.4,35.7L175.7,40.8L177.1,48.0L176.2,56.0L174.6,63.6L174.1,70.1L176.0,75.3L180.5,79.9L186.7,84.7L192.5,90.3L196.0,96.6L196.0,103.4L192.5,109.7L186.7,115.3L180.5,120.1L176.0,124.7L174.1,129.9L174.6,136.4L176.2,144.0L177.1,152.0L175.7,159.2L171.4,164.3L164.6,166.9L156.6,167.4L148.8,167.2L142.3,167.8L137.5,170.6L133.8,175.8L130.1,182.7L125.6,189.4L120.0,194.0L113.4,195.1L106.5,192.8L100.0,188.0L94.2,182.8L88.9,179.1L83.4,178.2L77.1,179.8L69.9,182.7L62.2,185.0L54.9,184.8L49.1,181.5L45.3,175.2L43.4,167.4L42.3,159.7L40.6,153.5L37.0,149.2L31.2,146.4L23.8,144.0L16.4,140.8L10.9,136.0L8.6,129.7L9.8,122.5L13.3,115.3L17.5,108.7L20.1,102.8L20.1,97.2L17.5,91.3L13.3,84.7L9.8,77.5L8.6,70.3L10.9,64.0L16.4,59.2L23.8,56.0L31.2,53.6L37.0,50.8L40.6,46.5L42.3,40.3L43.4,32.6L45.3,24.8L49.1,18.5L54.9,15.2L62.2,15.0L69.9,17.3L77.1,20.2L83.4,21.8L88.9,20.9L94.2,17.2Z"/></svg>
+                      <span class="cookie-check" aria-hidden="true">✓</span>
+                    </span>
+                    <small data-i18n="palette.amber">Янтарь</small>
+                  </button>
+                </div>
+
+                <label class="phone-switch-row" for="phoneAmoledSwitch">
+                  <div>
+                    <strong data-i18n="phone.amoledTitle">AMOLED Чёрный фон</strong>
+                    <span data-i18n="phone.amoledDesc">Истинно чёрный фон в тёмной теме</span>
+                  </div>
+                  <input type="checkbox" id="phoneAmoledSwitch" class="m3-switch-input">
+                  <span class="m3-switch-track" aria-hidden="true"><span class="m3-switch-thumb"></span></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Expressive Floating Nav Bar -->
+            <nav class="expressive-nav" aria-label="Навигация внутри превью Exprule">
+              <button type="button" class="exp-nav-item is-active" data-phone-tab="feed" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                  <path d="M7 21h10"></path>
+                  <path d="M8 12l2.5-2.5L13 12l3-3"></path>
+                </svg>
+                <span class="exp-nav-label" data-i18n="phone.navFeed">Лента</span>
+              </button>
+              <button type="button" class="exp-nav-item" data-phone-tab="search" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polygon points="15.5 8.5 13 13 8.5 15.5 11 11 15.5 8.5"></polygon>
+                </svg>
+                <span class="exp-nav-label" data-i18n="phone.navSearch">Поиск</span>
+              </button>
+              <button type="button" class="exp-nav-item" data-phone-tab="favorites" aria-pressed="false">
+                <span class="exp-nav-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path>
+                  </svg>
+                  <span class="exp-nav-badge" id="phoneFavBadge">2</span>
+                </span>
+                <span class="exp-nav-label" data-i18n="phone.navFav">Избранное</span>
+              </button>
+              <button type="button" class="exp-nav-item" data-phone-tab="settings" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span class="exp-nav-label" data-i18n="phone.navSettings">Настройки</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Palette Switcher Bar (synced with Color.kt) -->
+          <div class="accent-bar" role="group" aria-label="Фирменная палитра Exprule">
+            <span class="accent-bar__label" data-i18n="accent.label">Палитра:</span>
+            <button type="button" class="accent-swatch is-active" data-palette-pick="cookie" title="Печенька" aria-label="Печенька" aria-pressed="true" style="--swatch:#3E8E26"></button>
+            <button type="button" class="accent-swatch" data-palette-pick="sky" title="Небо" aria-label="Небо" aria-pressed="false" style="--swatch:#006495"></button>
+            <button type="button" class="accent-swatch" data-palette-pick="berry" title="Ягода" aria-label="Ягода" aria-pressed="false" style="--swatch:#9C3869"></button>
+            <button type="button" class="accent-swatch" data-palette-pick="amber" title="Янтарь" aria-label="Янтарь" aria-pressed="false" style="--swatch:#8C5000"></button>
+            <span class="accent-bar__name" id="paletteName">Печенька</span>
+            <button type="button" class="amoled-pill" id="amoledQuickBtn" aria-pressed="false">AMOLED</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Bento Grid -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="section__head">
+        <span class="section__kicker" data-i18n="features.kicker">Возможности</span>
+        <h2 id="features-title" class="section__title" data-i18n="features.title">
+          Плавная лента, видеоплеер и приватность в стиле M3E
+        </h2>
+        <p class="section__lead" data-i18n="features.lead">
+          Exprule объединяет нативный Material 3 Expressive, продуманную навигацию и полный контроль над отображением контента.
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="m3-card m3-card--highlight">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2L12 3z"></path>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.m3eTitle">Material 3 Expressive и пружинная физика</h3>
+          <p class="m3-card__text" data-i18n="features.m3eText">
+            Построено на <code>MaterialExpressiveTheme</code> с <code>MotionScheme.expressive()</code>, морфинг-индикаторами загрузки (<code>LoadingIndicator</code>), фирменными формами <code>Cookie9Sided</code> / <code>Cookie7Sided</code> и плавающей панелью навигации <code>ExpressiveFloatingNavBar</code>.
+          </p>
+          <div class="chip-row">
+            <span class="m3-chip">MotionScheme.expressive()</span>
+            <span class="m3-chip">Cookie9Sided</span>
+            <span class="m3-chip">graphics-shapes</span>
+          </div>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="12" r="4"></circle>
+              <path d="M12 12h9M18 12v3M15 12v2"></path>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.apiTitle">Вход по Rule34 API и «Умная вставка»</h3>
+          <p class="m3-card__text" data-i18n="features.apiText">
+            Авторизация по <code>User ID</code> и <code>API Key</code> с проверкой соединения, автоматическим разбором строки <code>&amp;api_key=...&amp;user_id=...</code> и шифрованным хранением в <code>EncryptedSharedPreferences</code>.
+          </p>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.feedTitle">Лента и умный поиск по тегам</h3>
+          <p class="m3-card__text" data-i18n="features.feedText">
+            Каскадная (Masonry) и ровная сетка 2–4 колонки, бесконечная пагинация, pull-to-refresh, автодополнение тегов, режимы <code>+tag</code> / <code>-tag</code>, фильтры по рейтингу, история и сохраняемые коллекции.
+          </p>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.viewerTitle">Полноэкранный просмотрщик</h3>
+          <p class="m3-card__text" data-i18n="features.viewerText">
+            Свайп между постами (<code>HorizontalPager</code>), pinch-to-zoom, двойной тап, переключение <code>SD / HD</code>, режим слайд-шоу и шторка деталей с кликабельными тегами и комментариями.
+          </p>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.playerTitle">GIF/WebP и кастомный M3E-плеер</h3>
+          <p class="m3-card__text" data-i18n="features.playerText">
+            Поддержка GIF/WebP через <code>Coil</code> и MP4/WebM на <code>Media3 ExoPlayer</code>: слайдер перемотки, двойной тап <code>−5с / +5с</code>, скорость <code>0.5× / 1× / 1.5× / 2×</code>, повтор, звук и автопауза.
+          </p>
+        </article>
+
+        <article class="m3-card m3-card--wide">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="9.5" cy="9.5" r="1.3" fill="currentColor"></circle>
+              <circle cx="14.5" cy="9.5" r="1.3" fill="currentColor"></circle>
+              <circle cx="16" cy="14" r="1.3" fill="currentColor"></circle>
+              <circle cx="11" cy="16" r="1.3" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.themeTitle">Material You, 4 палитры, AMOLED и иконка Pixel</h3>
+          <p class="m3-card__text" data-i18n="features.themeText">
+            Динамические цвета Android 12+, светлая / тёмная / системная тема, истинно чёрный <strong>AMOLED Pure Black</strong> и 4 фирменные палитры («Печенька», «Небо», «Ягода», «Янтарь»). Адаптивная иконка с мордочкой <code>UwU</code> поддерживает перекрас через <code>&lt;monochrome&gt;</code>-слой для <strong>Pixel Themed Icons</strong> (Android 13+).
+          </p>
+          <div class="chip-row">
+            <span class="m3-chip" data-i18n="palette.cookie">Печенька</span>
+            <span class="m3-chip" data-i18n="palette.sky">Небо</span>
+            <span class="m3-chip" data-i18n="palette.berry">Ягода</span>
+            <span class="m3-chip" data-i18n="palette.amber">Янтарь</span>
+            <span class="m3-chip">AMOLED #000</span>
+          </div>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.privacyTitle">Приватность и чёрный список</h3>
+          <p class="m3-card__text" data-i18n="features.privacyText">
+            Глобальный чёрный список тегов, мгновенный блюр ленты в одно касание, защита от скриншотов через <code>FLAG_SECURE</code> и быстрая очистка кэша изображений.
+          </p>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.favTitle">Избранное и загрузка оригиналов</h3>
+          <p class="m3-card__text" data-i18n="features.favText">
+            Локальное избранное с поиском по тегам и ID и сортировкой по рейтингу. Скачивание в <code>Pictures/Exprule</code> и <code>Movies/Exprule</code> через MediaStore с прогрессом и отправкой файла.
+          </p>
+        </article>
+
+        <article class="m3-card">
+          <div class="m3-card__badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+              <line x1="10" y1="4" x2="10" y2="20"></line>
+            </svg>
+          </div>
+          <h3 class="m3-card__title" data-i18n="features.adaptiveTitle">Адаптивная вёрстка</h3>
+          <p class="m3-card__text" data-i18n="features.adaptiveText">
+            На телефонах — плавающая нижняя панель <code>ExpressiveFloatingNavBar</code>, а на планшетах и складных экранах — удобный <code>NavigationRail</code> с использованием <code>window-size-class</code>.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interactive Lab: Screenshots, Smart Paste API & Stack -->
+    <section class="section" id="lab" aria-labelledby="lab-title">
+      <div class="section__head">
+        <span class="section__kicker" data-i18n="lab.kicker">Интерактивный обзор</span>
+        <h2 id="lab-title" class="section__title" data-i18n="lab.title">
+          Экраны приложения, «Умная вставка» и архитектура
+        </h2>
+        <p class="section__lead" data-i18n="lab.lead">
+          Переключайте вкладки ниже, чтобы посмотреть реальные скриншоты в светлой и тёмной темах, проверить парсер строки API и изучить стек.
+        </p>
+      </div>
+
+      <div class="lab-tabs" role="tablist" aria-label="Разделы обзора Exprule">
+        <button type="button" class="lab-tab is-active" data-tab="screens" role="tab" aria-selected="true" aria-controls="panel-screens" id="tab-screens" data-i18n="lab.tabScreens">Экраны M3E</button>
+        <button type="button" class="lab-tab" data-tab="api" role="tab" aria-selected="false" aria-controls="panel-api" id="tab-api" data-i18n="lab.tabApi">Умная вставка API</button>
+        <button type="button" class="lab-tab" data-tab="arch" role="tab" aria-selected="false" aria-controls="panel-arch" id="tab-arch" data-i18n="lab.tabArch">Стек и код</button>
+      </div>
+
+      <!-- Tab Panel 1: Real Theme-Aware Screenshots -->
+      <div class="lab-panel is-active" id="panel-screens" role="tabpanel" aria-labelledby="tab-screens">
+        <p class="shots-note" data-i18n="shots.lead">
+          Нажмите на любой экран, чтобы открыть его в полном размере. Скриншоты автоматически переключаются между светлой и тёмной темой сайта (контент в ленте намеренно размыт).
+        </p>
+        <div class="screenshots-grid">
+          <figure class="shot-card">
+            <button type="button" class="shot-card__trigger" data-shot-index="0" aria-label="Увеличить скриншот ленты">
+              <div class="device-frame">
+                <img src="assets/screenshots/screen-feed-light.webp" alt="Экран ленты Exprule с иконкой UwU, поиском, кнопкой блюра, чипами сортировки, сеткой и плавающей панелью навигации" width="460" height="1024" loading="lazy">
+              </div>
+            </button>
+            <figcaption class="shot-card__caption">
+              <strong data-i18n="shots.s0Title">Лента и фильтры</strong>
+              <span data-i18n="shots.s0Desc">Логотип UwU, поиск, быстрый блюр, переключение сетки, чипы сортировки, кнопка кубика и плавающий навбар.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button type="button" class="shot-card__trigger" data-shot-index="1" aria-label="Увеличить скриншот поиска по тегам">
+              <div class="device-frame">
+                <img src="assets/screenshots/screen-search-light.webp" alt="Экран поиска по тегам Exprule с быстрыми чипами, коллекциями, пресетами и недавними запросами" width="460" height="1024" loading="lazy">
+              </div>
+            </button>
+            <figcaption class="shot-card__caption">
+              <strong data-i18n="shots.s1Title">Поиск по тегам</strong>
+              <span data-i18n="shots.s1Desc">Быстрые теги, готовые коллекции и пресеты (High-Res, GIF, Безопасная лента, Видео) и история запросов.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button type="button" class="shot-card__trigger" data-shot-index="2" aria-label="Увеличить скриншот избранного">
+              <div class="device-frame">
+                <img src="assets/screenshots/screen-favorites-light.webp" alt="Экран избранного Exprule со счётчиком, фильтром по тегам или ID и каскадной сеткой с Cookie-иконками" width="460" height="1024" loading="lazy">
+              </div>
+            </button>
+            <figcaption class="shot-card__caption">
+              <strong data-i18n="shots.s2Title">Избранное</strong>
+              <span data-i18n="shots.s2Desc">Локальная коллекция со счётчиком, сортировкой, фильтром по тегам или ID и фирменными бейджами в форме печеньки.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card">
+            <button type="button" class="shot-card__trigger" data-shot-index="3" aria-label="Увеличить скриншот настроек">
+              <div class="device-frame">
+                <img src="assets/screenshots/screen-settings-light.webp" alt="Экран настроек Exprule с подключением Rule34 API, выбором темы, Material You, 4 палитрами и AMOLED" width="460" height="1024" loading="lazy">
+              </div>
+            </button>
+            <figcaption class="shot-card__caption">
+              <strong data-i18n="shots.s3Title">Настройки и палитры</strong>
+              <span data-i18n="shots.s3Desc">Статус Rule34 API, тема, Material You, выбор фирменной палитры, AMOLED и настройка числа колонок сетки.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Tab Panel 2: Smart Paste API Playground -->
+      <div class="lab-panel" id="panel-api" role="tabpanel" aria-labelledby="tab-api" hidden>
+        <div class="api-lab">
+          <div class="api-lab__controls">
+            <h3 class="m3-card__title" data-i18n="api.title">Песочница «Умной вставки» API</h3>
+            <p class="m3-card__text" data-i18n="api.desc">
+              Вставьте строку из <code>Account → Options</code> или выберите тестовый пример — парсер работает полностью локально в браузере и показывает, как Exprule извлекает <code>user_id</code> и <code>api_key</code>.
+            </p>
+
+            <label class="api-field-label" for="apiRawInput" data-i18n="api.inputLabel">Строка подключения или URL</label>
+            <textarea id="apiRawInput" class="api-textarea" rows="3" spellcheck="false">&amp;api_key=demo9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c&amp;user_id=1234567</textarea>
+
+            <div class="api-sample-row">
+              <button type="button" class="seg-btn" data-api-sample="&amp;api_key=demo9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c&amp;user_id=1234567" data-i18n="api.sample1">Строка Options</button>
+              <button type="button" class="seg-btn" data-api-sample="https://api.rule34.xxx/index.php?page=dapi&amp;s=post&amp;q=index&amp;user_id=7654321&amp;api_key=test1a2b3c4d5e6f7a8b9c0d" data-i18n="api.sample2">Полный URL</button>
+              <button type="button" class="seg-btn" data-api-sample="just_a_random_text" data-i18n="api.sample3">Невалидный ввод</button>
+            </div>
+          </div>
+
+          <div class="api-lab__result">
+            <div class="scope-header">
+              <strong>parseRawCredentialString()</strong>
+              <span class="api-status-badge is-ok" id="apiStatusBadge" data-i18n="api.statusOk">Распознано</span>
+            </div>
+
+            <div class="api-kv-grid">
+              <div class="api-kv">
+                <span>User ID</span>
+                <strong id="apiParsedUser">1234567</strong>
+              </div>
+              <div class="api-kv">
+                <span>API Key (masked)</span>
+                <strong id="apiParsedKey">demo••••••••5b4c</strong>
+              </div>
+            </div>
+
+            <div class="api-preview-box">
+              <span data-i18n="api.urlLabel">Превью запроса Rule34ApiClient</span>
+              <code id="apiUrlPreview">https://api.rule34.xxx/index.php?page=dapi&amp;s=post&amp;q=index&amp;json=1&amp;user_id=1234567&amp;api_key=demo••••5b4c</code>
+            </div>
+
+            <p class="scope-notes" data-i18n="api.note">
+              В приложении Android ключи сохраняются локально в зашифрованном хранилище EncryptedSharedPreferences и отправляются только на официальный API api.rule34.xxx.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Panel 3: Tech Stack, Structure & Permissions -->
+      <div class="lab-panel" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch" hidden>
+        <div class="arch-grid">
+          <div class="arch-card">
+            <h3 class="m3-card__title" data-i18n="arch.stackTitle">Технологический стек</h3>
+            <div class="table-wrap">
+              <table class="stack-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="arch.colLayer">Слой</th>
+                    <th data-i18n="arch.colTech">Технология</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-i18n="arch.lLang">Язык</td>
+                    <td>Kotlin <code>2.4.21</code> (JVM 17)</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="arch.lUi">Интерфейс</td>
+                    <td>Jetpack Compose <code>2026.11.01</code>, Material 3 Expressive, <code>graphics-shapes:1.0.1</code></td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="arch.lNet">Сеть и JSON</td>
+                    <td>OkHttp <code>5.5.1</code>, Gson <code>2.15.0</code></td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="arch.lAsync">Асинхронность</td>
+                    <td>Coroutines <code>1.11.0</code>, Lifecycle <code>2.11.1</code>, Activity Compose <code>1.13.0</code></td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="arch.lMedia">Изображения и GIF</td>
+                    <td>Coil <code>2.7.0</code> (<code>coil-compose</code>, <code>coil-gif</code>)</td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="arch.lVideo">Видеоплеер</td>
+                    <td>AndroidX Media3 ExoPlayer <code>1.11.1</code></td>
+                  </tr>
+                  <tr>
+                    <td data-i18n="arch.lCrypto">Безопасность</td>
+                    <td>Security Crypto <code>1.1.0</code> (<code>EncryptedSharedPreferences</code>)</td>
+                  </tr>
+                  <tr>
+                    <td>Android SDK</td>
+                    <td><code>minSdk 24</code> · <code>targetSdk 37</code> · <code>compileSdk 37.1</code> · AGP <code>9.5.1</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="arch-card">
+            <h3 class="m3-card__title" data-i18n="arch.treeTitle">Модульная структура</h3>
+            <pre class="code-tree"><code>app/src/main/java/com/semyqofu/exprule/
+├── ExpruleApplication.kt   # Coil ImageLoader &amp; GIF setup
+├── MainActivity.kt         # Edge-to-edge &amp; FLAG_SECURE
+├── data/
+│   ├── model/              # Rule34Post, filters, credentials
+│   ├── remote/             # Rule34ApiClient (JSON + XML)
+│   ├── local/              # ExpruleStorage (EncryptedPrefs)
+│   └── download/           # MediaDownloader (MediaStore)
+└── ui/
+    ├── ExpruleViewModel.kt # Feed, search, favs &amp; settings
+    ├── theme/              # 4 palettes, AMOLED, M3E Theme
+    ├── components/         # FloatingNavBar, MascotLogo, Card
+    └── screens/            # Feed, Search, Favorites,
+                            # FullscreenViewer, Settings, Auth</code></pre>
+
+            <h4 class="arch-sub" data-i18n="arch.permsTitle">Разрешения Android</h4>
+            <div class="chip-row">
+              <span class="m3-chip"><code>INTERNET</code></span>
+              <span class="m3-chip"><code>ACCESS_NETWORK_STATE</code></span>
+              <span class="m3-chip"><code>WRITE_EXTERNAL_STORAGE (≤ API 28)</code></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & Build Banner -->
+    <section class="section" id="download" aria-labelledby="download-title">
+      <div class="download-banner">
+        <div class="download-banner__info">
+          <span class="section__kicker section__kicker--on-container" data-i18n="dl.kicker">Скачать и собрать</span>
+          <h2 id="download-title" class="download-banner__title" data-i18n="dl.title">
+            Попробуйте Exprule на Android
+          </h2>
+          <p class="download-banner__text" data-i18n="dl.text">
+            Проверьте последний релиз на GitHub или соберите APK локально за одну команду. Для работы понадобится ваш User ID и API Key из раздела Account → Options на rule34.xxx.
+          </p>
+
+          <div class="download-banner__meta">
+            <span class="meta-pill" data-latest-version>v1.0.0</span>
+            <span class="meta-pill">Android 7.0+ (API 24)</span>
+            <span class="meta-pill">Kotlin · Jetpack Compose</span>
+            <span class="meta-pill">com.semyqofu.exprule</span>
+          </div>
+
+          <div class="download-banner__actions">
+            <a class="md-btn md-btn--filled md-btn--xl" id="apkDownloadBtn" href="https://github.com/semyqofu/Exprule/releases/latest/download/app-release.apk" download="app-release.apk">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span data-i18n="dl.cta">Скачать app-release.apk</span>
+            </a>
+
+            <button type="button" class="md-btn md-btn--surface md-btn--xl" id="copyBuildBtn">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span id="copyBuildLabel" data-i18n="dl.copyBtn">Копировать команду сборки</span>
+            </button>
+
+            <a class="md-btn md-btn--outlined md-btn--xl" href="https://github.com/semyqofu/Exprule" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="dl.repoBtn">Исходный код</span>
+            </a>
+          </div>
+        </div>
+
+        <ol class="install-steps" aria-label="Как собрать и настроить Exprule">
+          <li>
+            <span class="step-num">1</span>
+            <div>
+              <strong data-i18n="dl.step1Title">Клонируйте репозиторий</strong>
+              <p><code>git clone https://github.com/semyqofu/Exprule.git</code></p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div>
+              <strong data-i18n="dl.step2Title">Запустите тесты и сборку</strong>
+              <p data-i18n="dl.step2Text">Выполните <code>./gradlew testDebugUnitTest assembleDebug</code> (нужен JDK 17+ и Android SDK API 37).</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div>
+              <strong data-i18n="dl.step3Title">Подключите Rule34 API</strong>
+              <p data-i18n="dl.step3Text">Скопируйте строку из <code>Account → Options</code> и нажмите <strong>«Умная вставка»</strong> в Exprule.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__brand">
+        <img src="assets/favicon.svg" alt="" width="24" height="24">
+        <span>Exprule · Material 3 Expressive</span>
+      </div>
+      <div class="site-footer__links">
+        <a href="https://github.com/semyqofu/Exprule" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo">Репозиторий</a>
+        <a href="https://github.com/semyqofu/Exprule/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="footer.releases">Релизы</a>
+        <a href="https://github.com/semyqofu/Exprule/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.readme">Документация</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native HTML Dialog Lightbox for Screenshots -->
+  <dialog class="lightbox" id="lightbox" aria-labelledby="lightboxTitle">
+    <div class="lightbox__surface">
+      <div class="lightbox__header">
+        <div>
+          <h3 id="lightboxTitle" class="lightbox__title"></h3>
+          <p id="lightboxDesc" class="lightbox__desc"></p>
+        </div>
+        <button type="button" class="md-icon-btn" id="lightboxClose" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="lightbox__media">
+        <button type="button" class="md-icon-btn lightbox__nav" id="lightboxPrev" aria-label="Предыдущий скриншот">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <img id="lightboxImg" src="" alt="" width="460" height="1024">
+        <button type="button" class="md-icon-btn lightbox__nav" id="lightboxNext" aria-label="Следующий скриншот">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js?v=1"></script>
+</body>
+</html>
