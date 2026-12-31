@@ -899,6 +899,7 @@ code {
 
 /* Search Row */
 .phone-search-row {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -980,11 +981,13 @@ code {
 
 /* Sort Chips */
 .phone-chips {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
+  padding: 2px 0;
 }
 
 .phone-chips::-webkit-scrollbar {
@@ -1064,6 +1067,29 @@ code {
   z-index: 2;
 }
 
+.art-card__badge--story {
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.art-card__source {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: rgba(16, 20, 14, 0.64);
+  color: #f4f7f0;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  z-index: 2;
+}
+
+.phone-grid.is-cols-3 .art-card__source {
+  display: none;
+}
+
 .art-card__score {
   position: absolute;
   bottom: 7px;
@@ -1133,6 +1159,10 @@ code {
   place-items: center;
   z-index: 5;
   transition: transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring);
+}
+
+.phone-fab[hidden] {
+  display: none;
 }
 
 .phone-fab:hover {
@@ -1930,6 +1960,12 @@ code {
   border-color: var(--md-sys-color-primary);
 }
 
+.api-source-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .api-sample-row {
   display: flex;
   flex-wrap: wrap;
@@ -1947,7 +1983,8 @@ code {
   transition: background-color 180ms, color 180ms;
 }
 
-.seg-btn:hover {
+.seg-btn:hover,
+.seg-btn.is-active {
   background-color: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   border-color: transparent;
@@ -2255,6 +2292,178 @@ code {
 }
 
 /* ==========================================================================
+   Supported Sources Section (v2.0.0)
+   ========================================================================== */
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.source-group {
+  min-width: 0;
+  padding: 22px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition:
+    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-spring),
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized);
+}
+
+.source-group:hover {
+  transform: translateY(-2px);
+  background-color: var(--md-sys-color-surface-container);
+}
+
+.source-group__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.source-badge--sfw {
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.source-badge--nsfw {
+  background-color: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.source-badge--key {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.source-group__title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.source-group__desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.source-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.source-pill {
+  padding: 6px 13px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.sources-engine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Changelog (whatsnew.md)
+   ========================================================================== */
+.changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.release-card {
+  padding: 22px 24px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background-color: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.release-card--latest {
+  background-color: var(--md-sys-color-surface-container);
+  border-color: var(--md-sys-color-primary);
+}
+
+.release-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.release-tag {
+  padding: 4px 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-family: var(--md-ref-typeface-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.release-tag--tonal {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.release-label {
+  padding: 3px 10px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.release-subtitle {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.release-items {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.release-items strong {
+  color: var(--md-sys-color-on-surface);
+}
+
+/* ==========================================================================
    Responsive Breakpoints (MD3 Window Size Classes)
    ========================================================================== */
 @media (max-width: 1020px) {
@@ -2268,6 +2477,10 @@ code {
     grid-template-columns: 1fr;
     gap: 32px;
     padding-top: 12px;
+  }
+
+  .sources-grid {
+    grid-template-columns: 1fr;
   }
 
   .bento-grid {

@@ -7,6 +7,11 @@
   };
   const PALETTE_ORDER = ['cookie', 'sky', 'berry', 'amber'];
 
+  const API_HOSTS = {
+    rule34: 'https://api.rule34.xxx/index.php',
+    gelbooru: 'https://gelbooru.com/index.php',
+  };
+
   const SHOTS = [
     {
       light: 'assets/screenshots/screen-feed-light.webp',
@@ -34,55 +39,61 @@
     },
   ];
 
-  // Tasteful abstract SFW artwork cards for the interactive phone preview
+  // Tasteful abstract SFW artwork cards showcasing multi-source badges & Stories
   const DEMO_POSTS = [
-    { id: 101, badge: 'GIF', score: 142, updated: 4, ratio: '4 / 5', g1: '#4f7cac', g2: '#c0e8f9', a1: '#ffe082', tag: 'animated' },
-    { id: 102, badge: '', score: 268, updated: 2, ratio: '1 / 1', g1: '#3a5a40', g2: '#b3fa8f', a1: '#e9f5db', tag: 'highres' },
-    { id: 103, badge: 'VID', score: 94, updated: 6, ratio: '16 / 11', g1: '#5e3c58', g2: '#ffb0d0', a1: '#fde2e4', tag: 'video' },
-    { id: 104, badge: 'HD', score: 315, updated: 1, ratio: '3 / 4', g1: '#8b5000', g2: '#ffdcbe', a1: '#ffd166', tag: 'highres' },
-    { id: 105, badge: '', score: 58, updated: 5, ratio: '5 / 6', g1: '#00629e', g2: '#96ccff', a1: '#e0f2fe', tag: 'rating:safe' },
-    { id: 106, badge: 'GIF', score: 187, updated: 3, ratio: '1 / 1', g1: '#6a4c93', g2: '#d8bbff', a1: '#ffc6ff', tag: 'animated' },
+    { id: 101, badge: 'GIF', source: 'Danbooru', score: 142, updated: 4, ratio: '4 / 5', g1: '#4f7cac', g2: '#c0e8f9', a1: '#ffe082', tag: 'animated', story: false },
+    { id: 102, badge: 'STORY', source: 'Rule34', score: 268, updated: 2, ratio: '2 / 3', g1: '#3a5a40', g2: '#b3fa8f', a1: '#e9f5db', tag: 'comic', story: true },
+    { id: 103, badge: 'VID', source: 'Gelbooru', score: 94, updated: 6, ratio: '16 / 11', g1: '#5e3c58', g2: '#ffb0d0', a1: '#fde2e4', tag: 'video', story: false },
+    { id: 104, badge: 'HD', source: 'Zerochan', score: 315, updated: 1, ratio: '3 / 4', g1: '#8b5000', g2: '#ffdcbe', a1: '#ffd166', tag: 'highres', story: false },
+    { id: 105, badge: '', source: 'yande.re', score: 58, updated: 5, ratio: '5 / 6', g1: '#00629e', g2: '#96ccff', a1: '#e0f2fe', tag: 'rating:safe', story: false },
+    { id: 106, badge: 'GIF', source: 'Konachan', score: 187, updated: 3, ratio: '1 / 1', g1: '#6a4c93', g2: '#d8bbff', a1: '#ffc6ff', tag: 'animated', story: false },
   ];
 
   const I18N = {
     ru: {
-      pageTitle: 'Exprule — Rule34-клиент в дизайне Material 3 Expressive',
+      pageTitle: 'Exprule — мульти-источниковый Booru-просмотрщик в дизайне Material 3 Expressive',
       'nav.about': 'О проекте',
+      'nav.sources': 'Источники',
       'nav.features': 'Возможности',
       'nav.lab': 'Интерактив',
       'nav.download': 'Скачать',
       'nav.cta': 'APK',
       'hero.eyebrow': 'Material 3 Expressive · Android 7.0+ · {version}',
-      'hero.title': 'Rule34-клиент в дизайне Material 3 Expressive',
+      'hero.title': 'Мульти-источниковый Booru-просмотрщик в стиле M3E',
       'hero.subtitle':
-        '<strong>Exprule</strong> создан на <strong>Kotlin</strong> и <strong>Jetpack Compose</strong>: пружинная физика <code>MotionScheme.expressive()</code>, каскадная сетка 2–4 колонки, встроенный <strong>Media3 ExoPlayer</strong>, 4 фирменные палитры, <strong>AMOLED Pure Black</strong> и шифрованное хранение ключей API.',
+        '<strong>Exprule</strong> объединяет SFW и 18+ источники (<strong>Zerochan</strong>, <strong>Alcy</strong>, <strong>yande.re</strong>, <strong>Konachan</strong>, <strong>Danbooru</strong>, <strong>waifu.im</strong>, <strong>Gelbooru</strong> и <strong>Rule34</strong>) в одной ленте с поиском по тегам, ландшафтным видеоплеером, тайловой читалкой историй и скачиванием — большинство работают без входа.',
       'hero.download': 'Релизы на GitHub',
-      'hero.tryLab': 'Скриншоты и демо',
+      'hero.tryLab': 'Скриншоты и что нового',
       'hero.github': 'GitHub',
-      'stats.uiLabel': 'Дизайн',
-      'stats.mediaLabel': 'Медиа',
-      'stats.secLabel': 'API-ключи',
-      'phone.searchHint': 'Поиск по тегам Rule34…',
+      'stats.sourcesLabel': 'Источники',
+      'stats.sourcesVal': '8 Booru',
+      'stats.readerLabel': 'Читалка',
+      'stats.readerVal': 'до 500 МБ',
+      'stats.langLabel': 'Языки',
+      'phone.searchHint': 'Поиск по тегам',
       'phone.sortNew': 'Новые',
+      'phone.sortStories': 'Истории',
       'phone.sortTop': 'Топ',
-      'phone.sortUpd': 'Обновл.',
       'phone.sortRnd': 'Случайно',
+      'phone.storyBadge': 'История',
       'phone.searchTitle': 'Поиск по тегам',
       'phone.quickTags': 'Быстрые теги',
       'phone.presets': 'Коллекции и пресеты',
-      'phone.preset1': 'High-Res Шедевры',
-      'phone.preset2': 'Анимации и GIF',
+      'phone.preset1': 'Истории и комиксы',
+      'phone.preset2': 'High-Res Шедевры',
       'phone.preset3': 'Безопасная лента',
       'phone.favTitle': 'Избранное',
       'phone.favEmpty': 'Нажмите на сердечко в ленте, чтобы добавить карточки сюда.',
       'phone.settingsTitle': 'Оформление M3E',
       'phone.themeLabel': 'Тема приложения',
-      'phone.themeSys': 'Система',
       'phone.themeLight': 'Светлая',
       'phone.themeDark': 'Тёмная',
+      'phone.themeSys': 'Система',
       'phone.paletteLabel': 'Фирменная палитра',
       'phone.amoledTitle': 'AMOLED Чёрный фон',
       'phone.amoledDesc': 'Истинно чёрный фон в тёмной теме',
+      'phone.fabTitle': 'Кнопка случайного арта',
+      'phone.fabDesc': 'Показывать FAB-кубик в ленте',
       'phone.navFeed': 'Лента',
       'phone.navSearch': 'Поиск',
       'phone.navFav': 'Избранное',
@@ -92,46 +103,67 @@
       'palette.berry': 'Ягода',
       'palette.amber': 'Янтарь',
       'accent.label': 'Палитра:',
+      'sources.kicker': 'Источники · v2.0.0',
+      'sources.title': '8 Booru-источников в одной общей ленте',
+      'sources.lead':
+        'Выберите один или сразу несколько источников на экране онбординга или в настройках — ответы объединяются параллельно. Большинство источников работают без регистрации.',
+      'sources.sfwBadge': 'SFW',
+      'sources.sfwTitle': 'Обычные (без входа)',
+      'sources.sfwDesc':
+        'Безопасные галереи, которые работают сразу после установки — аккаунт не требуется.',
+      'sources.nsfwFreeTitle': 'NSFW без авторизации',
+      'sources.nsfwFreeDesc':
+        'Работают без логина и API-ключей. При первом включении запрашивается одноразовое подтверждение возраста.',
+      'sources.nsfwKeyTitle': 'Опциональные API-ключи',
+      'sources.nsfwKeyDesc':
+        'Подключаются через «Умную вставку» из Account → Options, поддерживают комментарии и хранятся в <code>EncryptedSharedPreferences</code>.',
+      'sources.c1': 'Смешивание round-robin',
+      'sources.c2': 'Параллельная загрузка',
+      'sources.c4': 'ID без коллизий',
+      'sources.c5': 'Бейджи источника',
       'features.kicker': 'Возможности',
-      'features.title': 'Плавная лента, видеоплеер и приватность в стиле M3E',
+      'features.title': 'Общая лента, читалка историй и плеер в стиле M3E',
       'features.lead':
-        'Exprule объединяет нативный Material 3 Expressive, продуманную навигацию и полный контроль над отображением контента.',
-      'features.m3eTitle': 'Material 3 Expressive и пружинная физика',
+        'Exprule объединяет нативный Material 3 Expressive, плавную работу с большими комиксами и полный контроль над источниками и приватностью.',
+      'features.m3eTitle': 'Material 3 Expressive и новый онбординг',
       'features.m3eText':
-        'Построено на <code>MaterialExpressiveTheme</code> с <code>MotionScheme.expressive()</code>, морфинг-индикаторами загрузки (<code>LoadingIndicator</code>), фирменными формами <code>Cookie9Sided</code> / <code>Cookie7Sided</code> и плавающей панелью навигации <code>ExpressiveFloatingNavBar</code>.',
-      'features.apiTitle': 'Вход по Rule34 API и «Умная вставка»',
-      'features.apiText':
-        'Авторизация по <code>User ID</code> и <code>API Key</code> с проверкой соединения, автоматическим разбором строки <code>&amp;api_key=...&amp;user_id=...</code> и шифрованным хранением в <code>EncryptedSharedPreferences</code>.',
+        'Построено на <code>MaterialExpressiveTheme</code> с <code>MotionScheme.expressive()</code>, <code>LoadingIndicator</code> / <code>ContainedLoadingIndicator</code>, формами <code>Cookie9Sided</code> / <code>Cookie7Sided</code> и плавающей панелью <code>ExpressiveFloatingNavBar</code> (на планшетах — <code>NavigationRail</code>). При первом запуске вместо обязательного входа — friendly-экран <em>«Давайте настроим вашу ленту»</em>.',
+      'features.m3eChip3': 'Без обязательного входа',
       'features.feedTitle': 'Лента и умный поиск по тегам',
       'features.feedText':
-        'Каскадная (Masonry) и ровная сетка 2–4 колонки, бесконечная пагинация, pull-to-refresh, автодополнение тегов, режимы <code>+tag</code> / <code>-tag</code>, фильтры по рейтингу, история и сохраняемые коллекции.',
-      'features.viewerTitle': 'Полноэкранный просмотрщик',
+        'Masonry и ровная сетка 2–4 колонки, бесконечная пагинация, pull-to-refresh, автопрокрутка наверх при смене фильтров, автодополнение (<code>Rule34</code> + fallback на <code>Danbooru</code>), <code>+tag / -tag</code>, фильтр <strong>Истории</strong>, история и коллекции.',
+      'features.storyTitle': 'Тайловая читалка историй и закладки',
+      'features.storyText':
+        'Полноширинный рендеринг сверхдлинных комиксов (<code>1450×15900</code> и <code>1450×65000</code>) через <code>BitmapRegionDecoder</code> + <code>LazyColumn</code> без чёрных полос: предпросмотр первого слайда в ленте, <code>RGB_565</code>, даунскейл под ширину экрана, асинхронный JPEG-кэш, параллельные lock-free воркеры, low-res подложка, <code>prepareToDraw()</code>, быстрое открытие по <code>meta.txt</code>, динамический RAM-кэш до <strong>500 МБ</strong> и плавающие закладки <code>К закладке • %</code>.',
+      'features.storyChip3': 'RAM-кэш до 500 МБ',
+      'features.viewerTitle': 'Просмотрщик и направление свайпов',
       'features.viewerText':
-        'Свайп между постами (<code>HorizontalPager</code>), pinch-to-zoom, двойной тап, переключение <code>SD / HD</code>, режим слайд-шоу и шторка деталей с кликабельными тегами и комментариями.',
-      'features.playerTitle': 'GIF/WebP и кастомный M3E-плеер',
+        'Раздельный выбор направления скролла для <strong>Фото</strong> и <strong>Видео / GIF</strong> (горизонтально / вертикально), pinch-to-zoom, <code>SD / HD</code>, адаптивные цвета строки состояния, true immersive fullscreen, слайд-шоу и комментарии (<code>Rule34</code>, <code>Gelbooru</code>).',
+      'features.playerTitle': 'YouTube-подобный видеоплеер и GIF',
       'features.playerText':
-        'Поддержка GIF/WebP через <code>Coil</code> и MP4/WebM на <code>Media3 ExoPlayer</code>: слайдер перемотки, двойной тап <code>−5с / +5с</code>, скорость <code>0.5× / 1× / 1.5× / 2×</code>, повтор, звук и автопауза.',
-      'features.themeTitle': 'Material You, 4 палитры, AMOLED и иконка Pixel',
+        'GIF/WebP через <code>Coil</code> и MP4/WebM на <code>Media3 ExoPlayer</code>: в ландшафтном режиме — <strong>единая нижняя полоса в стиле YouTube</strong> с полноширинным ползунком, двойным тапом <code>−5с / +5с</code>, скоростью <code>0.5×–2×</code>, повтором и автопаузой.',
+      'features.themeTitle': 'Темы, RU / EN без моргания и иконка Pixel',
       'features.themeText':
-        'Динамические цвета Android 12+, светлая / тёмная / системная тема, истинно чёрный <strong>AMOLED Pure Black</strong> и 4 фирменные палитры («Печенька», «Небо», «Ягода», «Янтарь»). Адаптивная иконка с мордочкой <code>UwU</code> поддерживает перекрас через <code>&lt;monochrome&gt;</code>-слой для <strong>Pixel Themed Icons</strong> (Android 13+).',
-      'features.privacyTitle': 'Приватность и чёрный список',
-      'features.privacyText':
-        'Глобальный чёрный список тегов, мгновенный блюр ленты в одно касание, защита от скриншотов через <code>FLAG_SECURE</code> и быстрая очистка кэша изображений.',
-      'features.favTitle': 'Избранное и загрузка оригиналов',
+        '<strong>Material You</strong> (Android 12+), связанная группа кнопок M3E (<code>Светлая / Тёмная / Система</code> с иконками), <strong>AMOLED Pure Black</strong>, 4 фирменные палитры и полная <strong>английская / русская</strong> локализация с переключением без пересоздания <code>Activity</code>. Адаптивная иконка <code>UwU</code> имеет <code>&lt;monochrome&gt;</code>-слой для <strong>Pixel Themed Icons</strong> (Android 13+).',
+      'features.apiTitle': 'Опциональные API-ключи',
+      'features.apiText':
+        'Для <strong>Rule34</strong> и <strong>Gelbooru</strong> поддерживается «Умная вставка» строки <code>&amp;api_key=...&amp;user_id=...</code>, выровненные кнопки действий и шифрованное хранение в <code>EncryptedSharedPreferences</code>.',
+      'features.favTitle': 'Избранное, загрузки и скорость',
       'features.favText':
-        'Локальное избранное с поиском по тегам и ID и сортировкой по рейтингу. Скачивание в <code>Pictures/Exprule</code> и <code>Movies/Exprule</code> через MediaStore с прогрессом и отправкой файла.',
-      'features.adaptiveTitle': 'Адаптивная вёрстка',
-      'features.adaptiveText':
-        'На телефонах — плавающая нижняя панель <code>ExpressiveFloatingNavBar</code>, а на планшетах и складных экранах — удобный <code>NavigationRail</code> с использованием <code>window-size-class</code>.',
+        'Локальное избранное с поиском и сортировкой, MediaStore в <code>Pictures/Exprule</code> и <code>Movies/Exprule</code>, прямой шаринг. В сетках — лёгкий <code>AsyncImage</code>, <code>@Immutable</code>-модели, <code>contentType</code> и R8-сборка.',
+      'features.privacyTitle': 'Приватность и контроль интерфейса',
+      'features.privacyText':
+        'Глобальный чёрный список тегов, быстрый блюр ленты, защита от скриншотов <code>FLAG_SECURE</code>, опция скрытия FAB-кнопки случайного арта и быстрая очистка кэша.',
       'lab.kicker': 'Интерактивный обзор',
-      'lab.title': 'Экраны приложения, «Умная вставка» и архитектура',
+      'lab.title': 'Экраны, история версий, API и архитектура',
       'lab.lead':
-        'Переключайте вкладки ниже, чтобы посмотреть реальные скриншоты в светлой и тёмной темах, проверить парсер строки API и изучить стек.',
+        'Переключайте вкладки ниже, чтобы посмотреть скриншоты в светлой и тёмной темах, прочитать полный список изменений до v2.0.0, протестировать парсер API и изучить стек.',
       'lab.tabScreens': 'Экраны M3E',
+      'lab.tabChangelog': 'Что нового',
       'lab.tabApi': 'Умная вставка API',
       'lab.tabArch': 'Стек и код',
       'shots.lead':
-        'Нажмите на любой экран, чтобы открыть его в полном размере. Скриншоты автоматически переключаются между светлой и тёмной темой сайта (контент в ленте намеренно размыт).',
+        'Нажмите на любой экран, чтобы открыть его в полном размере. Скриншоты автоматически переключаются между светлой и тёмной темой сайта; строка состояния, User ID и API Key убраны.',
       'shots.s0Title': 'Лента и фильтры',
       'shots.s0Desc': 'Логотип UwU, поиск, быстрый блюр, переключение сетки, чипы сортировки, кнопка кубика и плавающий навбар.',
       'shots.s1Title': 'Поиск по тегам',
@@ -139,19 +171,36 @@
       'shots.s2Title': 'Избранное',
       'shots.s2Desc': 'Локальная коллекция со счётчиком, сортировкой, фильтром по тегам или ID и фирменными бейджами в форме печеньки.',
       'shots.s3Title': 'Настройки и палитры',
-      'shots.s3Desc': 'Статус Rule34 API, тема, Material You, выбор фирменной палитры, AMOLED и настройка числа колонок сетки.',
+      'shots.s3Desc': 'Статус API (ключи скрыты), тема, Material You, 4 фирменные палитры, AMOLED и настройка числа колонок сетки.',
+      'cl.latest': 'Актуальный релиз',
+      'cl.v200':
+        '<li><strong>Мульти-источниковый Booru-просмотрщик:</strong> Zerochan, Alcy, yande.re, Konachan, Danbooru, waifu.im, Gelbooru и Rule34 в общей ленте (round-robin, параллельная загрузка, ID без коллизий, бейджи источника, пометка <code>18+</code> с одноразовым подтверждением возраста).</li>' +
+        '<li><strong>Новый онбординг:</strong> экран настройки ленты <em>«Давайте настроим вашу ленту»</em> без обязательного входа; подсказка поиска упрощена до <strong>«Поиск по тегам»</strong>.</li>' +
+        '<li><strong>Просмотрщик и плеер:</strong> единая нижняя полоса в стиле YouTube в ландшафтном режиме видео и раздельная настройка направления свайпов для <strong>Фото</strong> и <strong>Видео / GIF</strong>.</li>' +
+        '<li><strong>Читалка историй и локализация:</strong> асинхронный JPEG-кэш, lock-free воркеры, low-res подложка, <code>prepareToDraw()</code>, <code>meta.txt</code> и переключение RU / EN без моргания экрана.</li>',
+      'cl.v110Sub': 'Истории, закладки, EN-локализация',
+      'cl.v110':
+        '<li><strong>Читалка историй и закладки:</strong> категория <strong>Истории</strong> (<code>comic height:&gt;2500 -video -animated</code>), тайловый просмотрщик <code>BitmapRegionDecoder</code>, предпросмотр первого слайда, <code>RGB_565</code>, RAM-кэш до <strong>500 МБ</strong> и плавающая кнопка <code>К закладке • %</code>.</li>' +
+        '<li><strong>Локализация и интерфейс:</strong> полная английская локализация (<code>values/</code> + <code>values-ru/</code>), переключатель языка без пересоздания Activity, адаптивные иконки системных баров и true immersive fullscreen.</li>' +
+        '<li><strong>Лента и производительность:</strong> автопрокрутка наверх при смене фильтров, connected-переключатель темы M3E, опция скрытия рандом-FAB, лёгкий <code>AsyncImage</code>, <code>@Immutable</code> и R8-сборка.</li>',
+      'cl.v100Sub': 'Первый релиз',
+      'cl.v100':
+        '<li>Релиз <code>com.semyqofu.exprule</code> на Kotlin + Jetpack Compose в дизайне Material 3 Expressive.</li>' +
+        '<li>Вход по Rule34 API с «Умной вставкой» и <code>EncryptedSharedPreferences</code>, Masonry-лента, полноэкранный просмотрщик, GIF/WebP и Media3 ExoPlayer.</li>' +
+        '<li>Локальное избранное, загрузки через MediaStore, чёрный список тегов, быстрый блюр, <code>FLAG_SECURE</code> и монохромная иконка Pixel.</li>',
       'api.title': 'Песочница «Умной вставки» API',
       'api.desc':
-        'Вставьте строку из <code>Account → Options</code> или выберите тестовый пример — парсер работает полностью локально в браузере и показывает, как Exprule извлекает <code>user_id</code> и <code>api_key</code>.',
+        'Вставьте строку из <code>Account → Options</code> (Rule34 или Gelbooru) или выберите пример — парсер работает полностью локально в браузере и показывает, как Exprule извлекает <code>user_id</code> и <code>api_key</code>.',
       'api.inputLabel': 'Строка подключения или URL',
       'api.sample1': 'Строка Options',
       'api.sample2': 'Полный URL',
       'api.sample3': 'Невалидный ввод',
       'api.statusOk': 'Распознано',
       'api.statusErr': 'Не найдено',
-      'api.urlLabel': 'Превью запроса Rule34ApiClient',
+      'api.keyLabel': 'API Key (маска)',
+      'api.urlLabel': 'Превью запроса API',
       'api.note':
-        'В приложении Android ключи сохраняются локально в зашифрованном хранилище EncryptedSharedPreferences и отправляются только на официальный API api.rule34.xxx.',
+        'Большинство источников (Zerochan, Alcy, yande.re, Konachan, Danbooru, waifu.im) работают без ключей. Ключи Rule34 / Gelbooru хранятся только локально в EncryptedSharedPreferences.',
       'arch.stackTitle': 'Технологический стек',
       'arch.colLayer': 'Слой',
       'arch.colTech': 'Технология',
@@ -161,13 +210,14 @@
       'arch.lAsync': 'Асинхронность',
       'arch.lMedia': 'Изображения и GIF',
       'arch.lVideo': 'Видеоплеер',
+      'arch.lL10n': 'Локализация',
       'arch.lCrypto': 'Безопасность',
       'arch.treeTitle': 'Модульная структура',
-      'arch.permsTitle': 'Разрешения Android',
+      'arch.permsTitle': 'Разрешения и конфигурация',
       'dl.kicker': 'Скачать и собрать',
-      'dl.title': 'Попробуйте Exprule на Android',
+      'dl.title': 'Попробуйте Exprule {version} на Android',
       'dl.text':
-        'Проверьте последний релиз на GitHub или соберите APK локально за одну команду. Для работы понадобится ваш User ID и API Key из раздела Account → Options на rule34.xxx.',
+        'Скачайте последний релиз с GitHub или соберите APK локально. Большинство источников работают сразу без аккаунта; ключи Rule34 и Gelbooru добавляются опционально в настройках.',
       'dl.cta': 'Скачать app-release.apk',
       'dl.copyBtn': 'Копировать команду сборки',
       'dl.copied': 'Скопировано!',
@@ -175,50 +225,85 @@
       'dl.step1Title': 'Клонируйте репозиторий',
       'dl.step2Title': 'Запустите тесты и сборку',
       'dl.step2Text': 'Выполните <code>./gradlew testDebugUnitTest assembleDebug</code> (нужен JDK 17+ и Android SDK API 37).',
-      'dl.step3Title': 'Подключите Rule34 API',
-      'dl.step3Text': 'Скопируйте строку из <code>Account → Options</code> и нажмите <strong>«Умная вставка»</strong> в Exprule.',
+      'dl.step3Title': 'Выберите источники в ленте',
+      'dl.step3Text': 'На экране онбординга отметьте SFW или 18+ источники. Ключи <strong>Rule34 / Gelbooru</strong> можно добавить позже через «Умную вставку».',
       'footer.repo': 'Репозиторий',
       'footer.releases': 'Релизы',
+      'footer.changelog': 'Что нового',
       'footer.readme': 'Документация',
+      'aria.mainNav': 'Основная навигация',
+      'aria.paletteCycle': 'Сменить фирменную палитру',
+      'aria.themeToggle': 'Переключить тему',
+      'aria.stats': 'Ключевые показатели Exprule',
+      'aria.phoneDemo': 'Интерактивный макет приложения Exprule',
+      'aria.openSearch': 'Открыть поиск по тегам',
+      'aria.blurToggle': 'Включить или выключить блюр ленты',
+      'aria.gridToggle': 'Сменить число колонок',
+      'aria.sortGroup': 'Фильтры и сортировка ленты',
+      'aria.shuffle': 'Перемешать ленту',
+      'aria.tagInput': 'Теги поиска',
+      'aria.applyTag': 'Применить тег',
+      'aria.themeGroup': 'Выбор темы',
+      'aria.phoneNav': 'Навигация внутри превью Exprule',
+      'aria.paletteBar': 'Фирменная палитра Exprule',
+      'aria.labTabs': 'Разделы обзора Exprule',
+      'aria.shot0': 'Увеличить скриншот ленты',
+      'aria.shot1': 'Увеличить скриншот поиска по тегам',
+      'aria.shot2': 'Увеличить скриншот избранного',
+      'aria.shot3': 'Увеличить скриншот настроек',
+      'aria.apiSource': 'Источник API',
+      'aria.installSteps': 'Как собрать и настроить Exprule',
+      'aria.close': 'Закрыть',
+      'aria.prevShot': 'Предыдущий скриншот',
+      'aria.nextShot': 'Следующий скриншот',
+      'title.palette': 'Палитра',
+      'title.theme': 'Тема',
+      'title.blur': 'Блюр',
     },
     en: {
-      pageTitle: 'Exprule — Rule34 Client in Material 3 Expressive',
+      pageTitle: 'Exprule — Multi-Source Booru Viewer in Material 3 Expressive',
       'nav.about': 'Overview',
+      'nav.sources': 'Sources',
       'nav.features': 'Features',
       'nav.lab': 'Interactive',
       'nav.download': 'Download',
       'nav.cta': 'APK',
       'hero.eyebrow': 'Material 3 Expressive · Android 7.0+ · {version}',
-      'hero.title': 'Rule34 client crafted in Material 3 Expressive',
+      'hero.title': 'Multi-source Booru viewer crafted in M3E',
       'hero.subtitle':
-        '<strong>Exprule</strong> is built with <strong>Kotlin</strong> and <strong>Jetpack Compose</strong>: spring physics via <code>MotionScheme.expressive()</code>, 2–4 column masonry grid, custom <strong>Media3 ExoPlayer</strong>, 4 brand palettes, <strong>AMOLED Pure Black</strong>, and encrypted API key storage.',
+        '<strong>Exprule</strong> mixes SFW and 18+ sources (<strong>Zerochan</strong>, <strong>Alcy</strong>, <strong>yande.re</strong>, <strong>Konachan</strong>, <strong>Danbooru</strong>, <strong>waifu.im</strong>, <strong>Gelbooru</strong>, and <strong>Rule34</strong>) into one feed with tag search, landscape video player, tiled story reader, and downloads — most require no sign-in.',
       'hero.download': 'GitHub Releases',
-      'hero.tryLab': 'Screens & Demo',
+      'hero.tryLab': 'Screens & Changelog',
       'hero.github': 'GitHub',
-      'stats.uiLabel': 'Design',
-      'stats.mediaLabel': 'Media',
-      'stats.secLabel': 'API Keys',
-      'phone.searchHint': 'Search Rule34 tags…',
+      'stats.sourcesLabel': 'Sources',
+      'stats.sourcesVal': '8 Booru',
+      'stats.readerLabel': 'Reader',
+      'stats.readerVal': 'up to 500 MB',
+      'stats.langLabel': 'Languages',
+      'phone.searchHint': 'Search tags',
       'phone.sortNew': 'New',
+      'phone.sortStories': 'Stories',
       'phone.sortTop': 'Top',
-      'phone.sortUpd': 'Updated',
       'phone.sortRnd': 'Random',
+      'phone.storyBadge': 'Story',
       'phone.searchTitle': 'Tag search',
       'phone.quickTags': 'Quick tags',
       'phone.presets': 'Collections & presets',
-      'phone.preset1': 'High-Res Favorites',
-      'phone.preset2': 'Animations & GIFs',
+      'phone.preset1': 'Stories & Comics',
+      'phone.preset2': 'High-Res Favorites',
       'phone.preset3': 'Safe Feed',
       'phone.favTitle': 'Favorites',
       'phone.favEmpty': 'Tap the heart on any card in the feed to save it here.',
       'phone.settingsTitle': 'M3E Appearance',
       'phone.themeLabel': 'App theme',
-      'phone.themeSys': 'System',
       'phone.themeLight': 'Light',
       'phone.themeDark': 'Dark',
+      'phone.themeSys': 'System',
       'phone.paletteLabel': 'Brand palette',
       'phone.amoledTitle': 'AMOLED Pure Black',
       'phone.amoledDesc': 'True black background in dark theme',
+      'phone.fabTitle': 'Random post button',
+      'phone.fabDesc': 'Show the dice FAB in the feed',
       'phone.navFeed': 'Feed',
       'phone.navSearch': 'Search',
       'phone.navFav': 'Favorites',
@@ -228,46 +313,67 @@
       'palette.berry': 'Berry',
       'palette.amber': 'Amber',
       'accent.label': 'Palette:',
+      'sources.kicker': 'Sources · v2.0.0',
+      'sources.title': '8 Booru sources in a single unified feed',
+      'sources.lead':
+        'Pick one or several sources during onboarding or in Settings — results interleave in parallel. Most sources work with no account.',
+      'sources.sfwBadge': 'SFW',
+      'sources.sfwTitle': 'General (no login)',
+      'sources.sfwDesc':
+        'Safe-for-work galleries ready out of the box with no account required.',
+      'sources.nsfwFreeTitle': 'NSFW without sign-in',
+      'sources.nsfwFreeDesc':
+        'No login or API keys needed. Enabling 18+ sources triggers a one-time age confirmation dialog.',
+      'sources.nsfwKeyTitle': 'Optional API keys',
+      'sources.nsfwKeyDesc':
+        'Configured via Smart Paste from Account → Options, with comments support and <code>EncryptedSharedPreferences</code> storage.',
+      'sources.c1': 'Round-robin interleaving',
+      'sources.c2': 'Parallel loading',
+      'sources.c4': 'Collision-free IDs',
+      'sources.c5': 'Source badges',
       'features.kicker': 'Features',
-      'features.title': 'Smooth feed, video player & privacy in M3E style',
+      'features.title': 'Unified feed, story reader & video player in M3E',
       'features.lead':
-        'Exprule combines native Material 3 Expressive craft, adaptive navigation, and full control over what you see.',
-      'features.m3eTitle': 'Material 3 Expressive & Spring Physics',
+        'Exprule combines native Material 3 Expressive craft, smooth long-strip comic reading, and full control over sources and privacy.',
+      'features.m3eTitle': 'Material 3 Expressive & New Onboarding',
       'features.m3eText':
-        'Built on <code>MaterialExpressiveTheme</code> with <code>MotionScheme.expressive()</code>, morphing <code>LoadingIndicator</code>, <code>Cookie9Sided</code> / <code>Cookie7Sided</code> shapes, and the floating <code>ExpressiveFloatingNavBar</code>.',
-      'features.apiTitle': 'Rule34 API Login & Smart Paste',
-      'features.apiText':
-        'Authenticate with <code>User ID</code> and <code>API Key</code>, validate the connection, auto-parse the full <code>&amp;api_key=...&amp;user_id=...</code> string, and store credentials in <code>EncryptedSharedPreferences</code>.',
+        'Built on <code>MaterialExpressiveTheme</code> with <code>MotionScheme.expressive()</code>, <code>LoadingIndicator</code> / <code>ContainedLoadingIndicator</code>, <code>Cookie9Sided</code> / <code>Cookie7Sided</code> shapes, and <code>ExpressiveFloatingNavBar</code> (<code>NavigationRail</code> on tablets). First launch opens <em>"Let\'s set up your feed"</em> instead of a mandatory login.',
+      'features.m3eChip3': 'No mandatory login',
       'features.feedTitle': 'Feed & Smart Tag Search',
       'features.feedText':
-        'Masonry and uniform 2–4 column grids, infinite pagination, pull-to-refresh, live tag autocomplete, <code>+tag</code> / <code>-tag</code> modes, rating filters, search history, and saved collections.',
-      'features.viewerTitle': 'Fullscreen Viewer',
+        'Masonry and uniform 2–4 column grids, infinite pagination, pull-to-refresh, auto-scroll to top on filter changes, autocomplete (<code>Rule34</code> + <code>Danbooru</code> fallback), <code>+tag / -tag</code>, <strong>Stories</strong> chip, history, and collections.',
+      'features.storyTitle': 'Tiled Story Reader & Bookmarks',
+      'features.storyText':
+        'Full-width tiled rendering for ultra-tall strips (<code>1450×15900</code> and <code>1450×65000</code>) via <code>BitmapRegionDecoder</code> + <code>LazyColumn</code>: first-slide grid previews, <code>RGB_565</code>, screen-width downscaling, async JPEG disk cache, lock-free parallel disk workers, low-res preview strip fallback, <code>prepareToDraw()</code>, <code>meta.txt</code> fast reopen, dynamic RAM cache up to <strong>500 MB</strong>, and floating <code>To bookmark • %</code> pills.',
+      'features.storyChip3': 'Up to 500 MB RAM cache',
+      'features.viewerTitle': 'Viewer & Swipe Direction',
       'features.viewerText':
-        'Swipe between posts (<code>HorizontalPager</code>), pinch-to-zoom, double-tap zoom, <code>SD / HD</code> toggle, slideshow mode, and a details sheet with clickable tags and comments.',
-      'features.playerTitle': 'GIF/WebP & Custom M3E Player',
+        'Separate scroll direction settings for <strong>Photos</strong> and <strong>Video / GIF</strong> (Horizontal / Vertical), pinch-to-zoom, <code>SD / HD</code>, adaptive system bar colors, true immersive fullscreen, slideshow, and comments (<code>Rule34</code>, <code>Gelbooru</code>).',
+      'features.playerTitle': 'YouTube-Style Video Player & GIFs',
       'features.playerText':
-        'GIF/WebP support via <code>Coil</code> and MP4/WebM via <code>Media3 ExoPlayer</code>: seek bar, double-tap <code>−5s / +5s</code>, speed <code>0.5× / 1× / 1.5× / 2×</code>, loop, mute, and auto-pause.',
-      'features.themeTitle': 'Material You, 4 Palettes, AMOLED & Pixel Icon',
+        'GIF/WebP via <code>Coil</code> and MP4/WebM on <code>Media3 ExoPlayer</code>: landscape mode features a <strong>YouTube-style single bottom bar</strong> with full-width seek slider, double-tap <code>−5s / +5s</code>, <code>0.5×–2×</code> speed, loop, and auto-pause.',
+      'features.themeTitle': 'Themes, Flicker-Free RU / EN & Pixel Icon',
       'features.themeText':
-        'Android 12+ Dynamic Color, light / dark / system mode, true-black <strong>AMOLED Pure Black</strong>, and 4 brand palettes (Cookie, Sky, Berry, Amber). The adaptive <code>UwU</code> icon ships a <code>&lt;monochrome&gt;</code> layer for <strong>Pixel Themed Icons</strong> (Android 13+).',
-      'features.privacyTitle': 'Privacy & Blacklist',
-      'features.privacyText':
-        'Global tag blacklist, one-tap feed blur toggle, screenshot protection via <code>FLAG_SECURE</code>, and fast image cache clearing.',
-      'features.favTitle': 'Favorites & Original Downloads',
+        '<strong>Material You</strong> (Android 12+), connected M3E theme group (<code>Light / Dark / System</code> with icons), <strong>AMOLED Pure Black</strong>, 4 brand palettes, and full <strong>English / Russian</strong> localization switching without recreating <code>Activity</code>. The adaptive <code>UwU</code> icon ships a <code>&lt;monochrome&gt;</code> layer for <strong>Pixel Themed Icons</strong> (Android 13+).',
+      'features.apiTitle': 'Optional API Keys',
+      'features.apiText':
+        'For <strong>Rule34</strong> and <strong>Gelbooru</strong>, Smart Paste parses <code>&amp;api_key=...&amp;user_id=...</code> with matched action buttons and stores credentials in <code>EncryptedSharedPreferences</code>.',
+      'features.favTitle': 'Favorites, Downloads & Speed',
       'features.favText':
-        'Local favorites with tag/ID search and score sorting. Save originals to <code>Pictures/Exprule</code> and <code>Movies/Exprule</code> via MediaStore with progress and direct sharing.',
-      'features.adaptiveTitle': 'Adaptive Layout',
-      'features.adaptiveText':
-        '<code>ExpressiveFloatingNavBar</code> on phones, plus a comfortable <code>NavigationRail</code> on tablets and foldables powered by <code>window-size-class</code>.',
+        'Local favorites with search & sorting, MediaStore saves to <code>Pictures/Exprule</code> and <code>Movies/Exprule</code>, and direct sharing. Grids use lightweight <code>AsyncImage</code>, <code>@Immutable</code> models, <code>contentType</code>, and R8 shrinking.',
+      'features.privacyTitle': 'Privacy & Interface Controls',
+      'features.privacyText':
+        'Global tag blacklist, quick privacy blur, <code>FLAG_SECURE</code> screenshot protection, toggle to hide the random-post FAB, and cache cleanup.',
       'lab.kicker': 'Interactive Tour',
-      'lab.title': 'App screens, Smart Paste API & architecture',
+      'lab.title': 'Screens, changelog, API & architecture',
       'lab.lead':
-        'Switch tabs below to browse real screenshots in light and dark mode, test the API string parser, and inspect the exact stack.',
+        'Switch tabs below to browse light/dark screenshots, read the full changelog up to v2.0.0, test the API parser, and inspect the stack.',
       'lab.tabScreens': 'M3E Screens',
+      'lab.tabChangelog': 'What\'s New',
       'lab.tabApi': 'Smart Paste API',
       'lab.tabArch': 'Stack & Code',
       'shots.lead':
-        'Tap any screen to inspect it full-size. Screenshots automatically switch between light and dark themes (feed media is intentionally blurred).',
+        'Tap any screen to inspect it full-size. Screenshots automatically switch between light and dark themes; the status bar, User ID, and API Key are removed.',
       'shots.s0Title': 'Feed & Filters',
       'shots.s0Desc': 'UwU logo, search pill, quick blur toggle, grid switcher, sort chips, dice FAB, and floating nav bar.',
       'shots.s1Title': 'Tag Search',
@@ -275,19 +381,36 @@
       'shots.s2Title': 'Favorites',
       'shots.s2Desc': 'Local collection with counter, sorting, tag/ID filter, and signature cookie-shaped favorite badges.',
       'shots.s3Title': 'Settings & Palettes',
-      'shots.s3Desc': 'Rule34 API status, theme mode, Material You, 4 brand palettes, AMOLED black, and grid column count.',
+      'shots.s3Desc': 'API status (keys redacted), theme mode, Material You, 4 brand palettes, AMOLED black, and grid columns.',
+      'cl.latest': 'Latest release',
+      'cl.v200':
+        '<li><strong>Multi-Source Booru Viewer:</strong> Zerochan, Alcy, yande.re, Konachan, Danbooru, waifu.im, Gelbooru, and Rule34 in a unified feed (round-robin, parallel loading, collision-free IDs, source badges, <code>18+</code> badge with one-time age confirmation).</li>' +
+        '<li><strong>New Onboarding:</strong> M3E feed setup screen (<em>"Let\'s set up your feed"</em>) with no mandatory login; main search hint simplified to <strong>Search tags</strong>.</li>' +
+        '<li><strong>Viewer & Player:</strong> YouTube-style single bottom bar in landscape video playback and separate fullscreen swipe direction settings for <strong>Photos</strong> and <strong>Video / GIF</strong>.</li>' +
+        '<li><strong>Story Reader & Localization:</strong> async JPEG disk cache, lock-free workers, low-res preview strip fallback, <code>prepareToDraw()</code>, <code>meta.txt</code> fast reopen, and flicker-free RU / EN switching.</li>',
+      'cl.v110Sub': 'Stories, bookmarks, EN localization',
+      'cl.v110':
+        '<li><strong>Story Reader & Bookmarks:</strong> <strong>Stories</strong> chip (<code>comic height:&gt;2500 -video -animated</code>), tiled <code>BitmapRegionDecoder</code> viewer, first-slide previews, <code>RGB_565</code>, dynamic RAM cache up to <strong>500 MB</strong>, and floating <code>To bookmark • %</code> pill.</li>' +
+        '<li><strong>Localization & UI:</strong> full English localization (<code>values/</code> + <code>values-ru/</code>), flicker-free language switch, adaptive system bar icon colors, and true immersive fullscreen.</li>' +
+        '<li><strong>Feed & Performance:</strong> auto-scroll to top on filter changes, connected M3E theme selector, toggle to hide the random-post FAB, lightweight <code>AsyncImage</code>, <code>@Immutable</code>, and R8 release build.</li>',
+      'cl.v100Sub': 'Initial release',
+      'cl.v100':
+        '<li>Initial release of <code>com.semyqofu.exprule</code> built with Kotlin, Jetpack Compose, and Material 3 Expressive.</li>' +
+        '<li>Rule34 API login with Smart Paste and <code>EncryptedSharedPreferences</code>, masonry feed, fullscreen pager viewer, GIF/WebP, and Media3 ExoPlayer.</li>' +
+        '<li>Local favorites, MediaStore downloads, global tag blacklist, quick blur, <code>FLAG_SECURE</code>, and Pixel monochrome themed icon.</li>',
       'api.title': 'Smart Paste API Sandbox',
       'api.desc':
-        'Paste a string from <code>Account → Options</code> or pick a sample — parsing runs 100% locally in your browser to mirror how Exprule extracts <code>user_id</code> and <code>api_key</code>.',
+        'Paste a string from <code>Account → Options</code> (Rule34 or Gelbooru) or pick a sample — parsing runs 100% locally in your browser to mirror how Exprule extracts <code>user_id</code> and <code>api_key</code>.',
       'api.inputLabel': 'Credential string or URL',
       'api.sample1': 'Options string',
       'api.sample2': 'Full URL',
       'api.sample3': 'Invalid input',
       'api.statusOk': 'Parsed',
       'api.statusErr': 'Not found',
-      'api.urlLabel': 'Rule34ApiClient query preview',
+      'api.keyLabel': 'API Key (masked)',
+      'api.urlLabel': 'API query preview',
       'api.note':
-        'Inside the Android app, keys are stored locally in EncryptedSharedPreferences and sent only to the official api.rule34.xxx endpoint.',
+        'Most sources (Zerochan, Alcy, yande.re, Konachan, Danbooru, waifu.im) need no keys. Rule34 / Gelbooru keys are stored only locally in EncryptedSharedPreferences.',
       'arch.stackTitle': 'Tech Stack',
       'arch.colLayer': 'Layer',
       'arch.colTech': 'Technology',
@@ -297,13 +420,14 @@
       'arch.lAsync': 'Concurrency',
       'arch.lMedia': 'Images & GIFs',
       'arch.lVideo': 'Video Player',
+      'arch.lL10n': 'Localization',
       'arch.lCrypto': 'Security',
       'arch.treeTitle': 'Project Structure',
-      'arch.permsTitle': 'Android Permissions',
+      'arch.permsTitle': 'Permissions & Build Config',
       'dl.kicker': 'Download & Build',
-      'dl.title': 'Try Exprule on Android',
+      'dl.title': 'Try Exprule {version} on Android',
       'dl.text':
-        'Check the latest GitHub release or build the APK locally in a single command. You will need your User ID and API Key from Account → Options on rule34.xxx.',
+        'Download the latest GitHub release or build the APK locally. Most sources work immediately with no account; Rule34 and Gelbooru API keys are optional in Settings.',
       'dl.cta': 'Download app-release.apk',
       'dl.copyBtn': 'Copy build command',
       'dl.copied': 'Copied!',
@@ -311,11 +435,40 @@
       'dl.step1Title': 'Clone the repository',
       'dl.step2Title': 'Run tests & build APK',
       'dl.step2Text': 'Execute <code>./gradlew testDebugUnitTest assembleDebug</code> (requires JDK 17+ and Android SDK API 37).',
-      'dl.step3Title': 'Connect Rule34 API',
-      'dl.step3Text': 'Copy the string from <code>Account → Options</code> and tap <strong>Smart Paste</strong> in Exprule.',
+      'dl.step3Title': 'Pick your feed sources',
+      'dl.step3Text': 'Select SFW or 18+ sources during onboarding. Optional <strong>Rule34 / Gelbooru</strong> keys can be added later via Smart Paste.',
       'footer.repo': 'Repository',
       'footer.releases': 'Releases',
+      'footer.changelog': 'Changelog',
       'footer.readme': 'Docs',
+      'aria.mainNav': 'Main navigation',
+      'aria.paletteCycle': 'Cycle brand palette',
+      'aria.themeToggle': 'Toggle theme',
+      'aria.stats': 'Exprule highlights',
+      'aria.phoneDemo': 'Interactive Exprule app preview',
+      'aria.openSearch': 'Open tag search',
+      'aria.blurToggle': 'Toggle feed privacy blur',
+      'aria.gridToggle': 'Switch grid column count',
+      'aria.sortGroup': 'Feed filters and sorting',
+      'aria.shuffle': 'Shuffle feed',
+      'aria.tagInput': 'Search tags',
+      'aria.applyTag': 'Apply tag',
+      'aria.themeGroup': 'Choose theme',
+      'aria.phoneNav': 'Exprule preview navigation',
+      'aria.paletteBar': 'Exprule brand palette',
+      'aria.labTabs': 'Exprule overview sections',
+      'aria.shot0': 'Zoom feed screenshot',
+      'aria.shot1': 'Zoom tag search screenshot',
+      'aria.shot2': 'Zoom favorites screenshot',
+      'aria.shot3': 'Zoom settings screenshot',
+      'aria.apiSource': 'API source',
+      'aria.installSteps': 'How to build and configure Exprule',
+      'aria.close': 'Close',
+      'aria.prevShot': 'Previous screenshot',
+      'aria.nextShot': 'Next screenshot',
+      'title.palette': 'Palette',
+      'title.theme': 'Theme',
+      'title.blur': 'Blur',
     },
   };
 
@@ -327,7 +480,7 @@
     return 'ru';
   })();
 
-  let currentVersion = 'v1.0.0';
+  let currentVersion = 'v2.0.0';
   let currentPalette = document.documentElement.getAttribute('data-palette') || 'cookie';
   if (!PALETTES[currentPalette]) currentPalette = 'cookie';
   let currentThemeMode = (() => {
@@ -342,10 +495,12 @@
   let currentSort = 'newest';
   let currentCols = 2;
   let isBlurred = true;
+  let showFab = true;
   let activeFilterTag = '';
   let favIds = new Set([102, 104]);
   let shuffledIds = DEMO_POSTS.map((p) => p.id);
   let activeShotIndex = 0;
+  let activeApiHost = 'rule34';
 
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -447,6 +602,16 @@
       }
     });
 
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-aria-label');
+      el.setAttribute('aria-label', t(key));
+    });
+
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      el.setAttribute('title', t(key));
+    });
+
     const paletteNameEl = document.getElementById('paletteName');
     if (paletteNameEl) paletteNameEl.textContent = PALETTES[currentPalette][currentLang];
 
@@ -481,13 +646,16 @@
 
   function renderPostCard(post) {
     const isFav = favIds.has(post.id);
+    const badgeText = post.story ? t('phone.storyBadge') : post.badge;
+    const badgeClass = post.story ? 'art-card__badge art-card__badge--story' : 'art-card__badge';
     return `
       <article class="art-card" style="aspect-ratio:${post.ratio}">
         <div class="art-card__media-bg" style="width:100%;height:100%">
           <div class="art-card__canvas" style="width:100%;height:100%">
             ${makeArtworkSvg(post)}
           </div>
-          ${post.badge ? `<span class="art-card__badge">${post.badge}</span>` : ''}
+          ${badgeText ? `<span class="${badgeClass}">${badgeText}</span>` : ''}
+          <span class="art-card__source">${post.source}</span>
           <span class="art-card__score">★ ${post.score}</span>
           <button type="button" class="art-card__fav ${isFav ? 'is-fav' : ''}" data-fav-id="${post.id}" aria-label="${isFav ? 'Remove favorite' : 'Add favorite'}" aria-pressed="${isFav}">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -500,7 +668,9 @@
 
   function getSortedPosts() {
     let list = [...DEMO_POSTS];
-    if (activeFilterTag && activeFilterTag !== '-ai_generated') {
+    if (currentSort === 'stories') {
+      list = list.filter((p) => p.story);
+    } else if (activeFilterTag && activeFilterTag !== '-ai_generated') {
       const needle = activeFilterTag.toLowerCase();
       const filtered = list.filter(
         (p) => p.tag.includes(needle) || needle.includes('highres') || needle.includes('score:>'),
@@ -509,8 +679,6 @@
     }
     if (currentSort === 'top') {
       list.sort((a, b) => b.score - a.score);
-    } else if (currentSort === 'updated') {
-      list.sort((a, b) => a.updated - b.updated);
     } else if (currentSort === 'random') {
       list.sort((a, b) => shuffledIds.indexOf(a.id) - shuffledIds.indexOf(b.id));
     }
@@ -522,6 +690,9 @@
     const favGrid = document.getElementById('phoneFavGrid');
     const favBadge = document.getElementById('phoneFavBadge');
     const favCountHeading = document.getElementById('phoneFavCountHeading');
+    const diceBtn = document.getElementById('phoneDiceBtn');
+
+    if (diceBtn) diceBtn.hidden = !showFab;
 
     if (feedGrid) {
       feedGrid.classList.toggle('is-blurred', isBlurred);
@@ -568,7 +739,7 @@
     shuffledIds = [...shuffledIds].sort(() => Math.random() - 0.5);
   }
 
-  // ---- Smart Paste API Parser (mirrors Rule34ApiClient.parseRawCredentialString) ----
+  // ---- Smart Paste API Parser (Rule34 & Gelbooru) ----
   function maskKey(key) {
     if (!key) return '—';
     if (key.length <= 8) return '••••' + key.slice(-2);
@@ -594,6 +765,7 @@
     const urlEl = document.getElementById('apiUrlPreview');
     if (!input || !badge || !userEl || !keyEl || !urlEl) return;
 
+    const base = API_HOSTS[activeApiHost] || API_HOSTS.rule34;
     const parsed = parseCredentialString(input.value);
     if (parsed) {
       const masked = maskKey(parsed.apiKey);
@@ -602,14 +774,14 @@
       badge.classList.remove('is-err');
       userEl.textContent = parsed.userId;
       keyEl.textContent = masked;
-      urlEl.textContent = `https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1&user_id=${parsed.userId}&api_key=${masked}`;
+      urlEl.textContent = `${base}?page=dapi&s=post&q=index&json=1&user_id=${parsed.userId}&api_key=${masked}`;
     } else {
       badge.textContent = t('api.statusErr');
       badge.classList.remove('is-ok');
       badge.classList.add('is-err');
       userEl.textContent = '—';
       keyEl.textContent = '—';
-      urlEl.textContent = 'https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1';
+      urlEl.textContent = `${base}?page=dapi&s=post&q=index&json=1`;
     }
   }
 
@@ -695,6 +867,11 @@
     toggleAmoled(e.target.checked);
   });
 
+  document.getElementById('phoneFabSwitch')?.addEventListener('change', (e) => {
+    showFab = e.target.checked;
+    renderDemoGrids();
+  });
+
   document.getElementById('amoledQuickBtn')?.addEventListener('click', () => {
     toggleAmoled(!currentAmoled);
   });
@@ -756,6 +933,10 @@
   // Search view tag/preset apply
   function applyPhoneTag(tag) {
     activeFilterTag = tag.trim();
+    currentSort = activeFilterTag.includes('comic') ? 'stories' : 'newest';
+    document.querySelectorAll('.phone-chip').forEach((c) => {
+      c.classList.toggle('is-active', c.getAttribute('data-sort') === currentSort);
+    });
     const input = document.getElementById('phoneTagInput');
     if (input) input.value = activeFilterTag;
     updateSearchLabel();
@@ -797,12 +978,30 @@
   });
 
   // Smart Paste API sandbox
+  document.querySelectorAll('[data-api-host]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const host = btn.getAttribute('data-api-host');
+      if (host && API_HOSTS[host]) {
+        activeApiHost = host;
+        document.querySelectorAll('[data-api-host]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        parseAndRenderApi();
+      }
+    });
+  });
+
   document.getElementById('apiRawInput')?.addEventListener('input', parseAndRenderApi);
   document.querySelectorAll('[data-api-sample]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const input = document.getElementById('apiRawInput');
       if (input) {
-        input.value = btn.getAttribute('data-api-sample') || '';
+        const sample = btn.getAttribute('data-api-sample') || '';
+        input.value = sample;
+        if (sample.includes('gelbooru.com')) {
+          activeApiHost = 'gelbooru';
+          document.querySelectorAll('[data-api-host]').forEach((b) => {
+            b.classList.toggle('is-active', b.getAttribute('data-api-host') === 'gelbooru');
+          });
+        }
         parseAndRenderApi();
       }
     });
