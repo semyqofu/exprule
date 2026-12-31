@@ -76,6 +76,7 @@ import com.semyqofu.exprule.ui.screens.ExploreSearchScreen
 import com.semyqofu.exprule.ui.screens.FavoritesScreen
 import com.semyqofu.exprule.ui.screens.FeedScreen
 import com.semyqofu.exprule.ui.screens.FullscreenViewerScreen
+import com.semyqofu.exprule.ui.screens.OnboardingScreen
 import com.semyqofu.exprule.ui.screens.SettingsScreen
 import com.semyqofu.exprule.ui.theme.ExpruleTheme
 import com.semyqofu.exprule.ui.theme.MdSpacing
@@ -307,6 +308,9 @@ private fun ExpruleAppRoot(
                             onChangeLanguage = onChangeLanguage,
                             onOpenAuth = { viewModel.openAuthScreen() },
                             onLogout = { viewModel.logoutApi() },
+                            onToggleSource = { viewModel.toggleSource(it) },
+                            onConfirmNsfwAndEnableSource = { viewModel.confirmNsfwAndEnableSource(it) },
+                            onSaveGelbooruCredentials = { uid, key -> viewModel.saveGelbooruCredentials(uid, key) },
                             onUpdateSettings = { viewModel.updateSettings(it) },
                             onAddBlacklistTag = { viewModel.addBlacklistTag(it) },
                             onRemoveBlacklistTag = { viewModel.removeBlacklistTag(it) },
@@ -318,7 +322,7 @@ private fun ExpruleAppRoot(
 
             // Material 3 Expressive Floating Navigation Bar (Compact screens)
             AnimatedVisibility(
-                visible = !useRail && state.viewerSession == null && !state.showAuthScreen,
+                visible = !useRail && state.viewerSession == null && !state.showAuthScreen && !state.showOnboarding,
                 enter = fadeIn() + slideInVertically { it },
                 exit = fadeOut() + slideOutVertically { it },
                 modifier = Modifier
@@ -377,6 +381,25 @@ private fun ExpruleAppRoot(
                         }
                     )
                 }
+            }
+
+            // First-run Feed Setup Onboarding Screen
+            AnimatedVisibility(
+                visible = state.showOnboarding,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                OnboardingScreen(
+                    initialNsfwConfirmed = state.settings.nsfwConfirmed,
+                    hasRule34Keys = state.credentials.isConfigured,
+                    hasGelbooruKeys = state.gelbooruCredentials.isConfigured,
+                    onComplete = { sources, confirmed ->
+                        viewModel.completeOnboarding(sources, confirmed)
+                    },
+                    onOpenRule34Auth = { sources, confirmed ->
+                        viewModel.openRule34AuthFromOnboarding(sources, confirmed)
+                    }
+                )
             }
 
             // API Authentication Overlay Screen

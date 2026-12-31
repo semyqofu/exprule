@@ -32,7 +32,24 @@ class Rule34ApiClient(
         const val API_BASE = "https://api.rule34.xxx/index.php"
         const val AUTOCOMPLETE_BASE = "https://api.rule34.xxx/autocomplete.php"
         const val ACCOUNT_OPTIONS_URL = "https://rule34.xxx/index.php?page=account&s=options"
-        const val USER_AGENT = "Exprule/1.0 (Android; Material3Expressive)"
+        const val USER_AGENT = "Exprule/1.1 (Android; Material3Expressive)"
+        const val ZEROCHAN_USER_AGENT = "Exprule - semyqofu"
+
+        fun refererForHost(host: String): String? {
+            val h = host.lowercase()
+            return when {
+                h.contains("rule34.xxx") -> "https://rule34.xxx/"
+                h.contains("yande.re") -> "https://yande.re/"
+                h.contains("konachan.com") -> "https://konachan.com/"
+                h.contains("konachan.net") -> "https://konachan.net/"
+                h.contains("zerochan.net") -> "https://www.zerochan.net/"
+                h.contains("donmai.us") -> "https://danbooru.donmai.us/"
+                h.contains("gelbooru.com") -> "https://gelbooru.com/"
+                h.contains("waifu.im") -> "https://waifu.im/"
+                h.contains("alcy.cc") -> "https://t.alcy.cc/"
+                else -> null
+            }
+        }
 
         fun createDefaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
@@ -40,11 +57,19 @@ class Rule34ApiClient(
             .writeTimeout(25, TimeUnit.SECONDS)
             .followRedirects(true)
             .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header("User-Agent", USER_AGENT)
-                    .header("Referer", "https://rule34.xxx/")
-                    .build()
-                chain.proceed(request)
+                val original = chain.request()
+                val host = original.url.host.lowercase()
+                val builder = original.newBuilder()
+                if (original.header("User-Agent") == null) {
+                    val ua = if (host.contains("zerochan.net")) ZEROCHAN_USER_AGENT else USER_AGENT
+                    builder.header("User-Agent", ua)
+                }
+                if (original.header("Referer") == null) {
+                    refererForHost(host)?.let { ref ->
+                        builder.header("Referer", ref)
+                    }
+                }
+                chain.proceed(builder.build())
             }
             .build()
 

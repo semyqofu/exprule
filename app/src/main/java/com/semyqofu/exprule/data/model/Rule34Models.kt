@@ -7,6 +7,114 @@ import com.semyqofu.exprule.R
 import com.semyqofu.exprule.ui.theme.ThemeMode
 import com.semyqofu.exprule.ui.theme.ThemePalette
 
+enum class ContentSource(
+    val id: String,
+    val displayName: String,
+    val isNsfw: Boolean,
+    val requiresAuth: Boolean,
+    val supportsVideo: Boolean,
+    val idNamespace: Long,
+    val baseWebUrl: String,
+    val accountOptionsUrl: String? = null
+) {
+    RULE34(
+        id = "RULE34",
+        displayName = "Rule34",
+        isNsfw = true,
+        requiresAuth = true,
+        supportsVideo = true,
+        idNamespace = 0L,
+        baseWebUrl = "https://rule34.xxx",
+        accountOptionsUrl = "https://rule34.xxx/index.php?page=account&s=options"
+    ),
+    YANDERE(
+        id = "YANDERE",
+        displayName = "yande.re",
+        isNsfw = true,
+        requiresAuth = false,
+        supportsVideo = false,
+        idNamespace = 1_000_000_000_000L,
+        baseWebUrl = "https://yande.re"
+    ),
+    KONACHAN(
+        id = "KONACHAN",
+        displayName = "Konachan",
+        isNsfw = true,
+        requiresAuth = false,
+        supportsVideo = false,
+        idNamespace = 2_000_000_000_000L,
+        baseWebUrl = "https://konachan.com"
+    ),
+    ZEROCHAN(
+        id = "ZEROCHAN",
+        displayName = "Zerochan",
+        isNsfw = false,
+        requiresAuth = false,
+        supportsVideo = false,
+        idNamespace = 3_000_000_000_000L,
+        baseWebUrl = "https://www.zerochan.net"
+    ),
+    DANBOORU(
+        id = "DANBOORU",
+        displayName = "Danbooru",
+        isNsfw = true,
+        requiresAuth = false,
+        supportsVideo = true,
+        idNamespace = 4_000_000_000_000L,
+        baseWebUrl = "https://danbooru.donmai.us"
+    ),
+    GELBOORU(
+        id = "GELBOORU",
+        displayName = "Gelbooru",
+        isNsfw = true,
+        requiresAuth = true,
+        supportsVideo = true,
+        idNamespace = 5_000_000_000_000L,
+        baseWebUrl = "https://gelbooru.com",
+        accountOptionsUrl = "https://gelbooru.com/index.php?page=account&s=options"
+    ),
+    WAIFU_IM(
+        id = "WAIFU_IM",
+        displayName = "waifu.im",
+        isNsfw = true,
+        requiresAuth = false,
+        supportsVideo = false,
+        idNamespace = 6_000_000_000_000L,
+        baseWebUrl = "https://waifu.im"
+    ),
+    ALCY(
+        id = "ALCY",
+        displayName = "Alcy",
+        isNsfw = false,
+        requiresAuth = false,
+        supportsVideo = false,
+        idNamespace = 7_000_000_000_000L,
+        baseWebUrl = "https://t.alcy.cc"
+    );
+
+    fun postUrl(rawId: Long): String = when (this) {
+        RULE34 -> "https://rule34.xxx/index.php?page=post&s=view&id=$rawId"
+        YANDERE -> "https://yande.re/post/show/$rawId"
+        KONACHAN -> "https://konachan.com/post/show/$rawId"
+        ZEROCHAN -> "https://www.zerochan.net/$rawId"
+        DANBOORU -> "https://danbooru.donmai.us/posts/$rawId"
+        GELBOORU -> "https://gelbooru.com/index.php?page=post&s=view&id=$rawId"
+        WAIFU_IM -> "https://waifu.im"
+        ALCY -> "https://t.alcy.cc"
+    }
+
+    companion object {
+        fun fromId(id: String?): ContentSource? =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) }
+
+        fun makeScopedId(source: ContentSource, rawId: Long): Long {
+            if (source == RULE34) return rawId
+            val masked = rawId and 0x00FF_FFFF_FFFFL
+            return source.idNamespace + masked
+        }
+    }
+}
+
 enum class MediaType(val badge: String) {
     IMAGE("IMG"),
     GIF("GIF"),
@@ -32,8 +140,16 @@ data class Rule34Post(
     @SerializedName("md5") val md5: String = "",
     @SerializedName("change") val change: Long = 0L,
     @SerializedName("status") val status: String = "active",
-    @SerializedName("comment_count") val commentCount: Int = 0
+    @SerializedName("comment_count") val commentCount: Int = 0,
+    @SerializedName("source_id") val sourceId: String = ContentSource.RULE34.id,
+    @SerializedName("display_id") val displayId: Long = 0L,
+    @SerializedName("web_url") val customWebUrl: String = ""
 ) {
+    val contentSource: ContentSource
+        get() = ContentSource.fromId(sourceId) ?: ContentSource.RULE34
+
+    val shownId: Long
+        get() = if (displayId != 0L) displayId else id
     val tagList: List<String>
         get() = tags.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
 
@@ -80,13 +196,13 @@ data class Rule34Post(
 
     val ratingLabel: String
         get() = when (rating.lowercase()) {
-            "s", "safe" -> "Safe"
+            "g", "s", "safe", "general" -> "Safe"
             "q", "questionable" -> "Quest."
             else -> "Explicit"
         }
 
     val postWebUrl: String
-        get() = "https://rule34.xxx/index.php?page=post&s=view&id=$id"
+        get() = customWebUrl.ifBlank { contentSource.postUrl(shownId) }
 }
 
 data class TagSuggestion(
@@ -161,10 +277,15 @@ data class AppSettings(
     val preferOriginalInViewer: Boolean = false,
     val autoPlayVideo: Boolean = true,
     val videoMutedByDefault: Boolean = false,
+    val verticalScrollPhotos: Boolean = false,
+    val verticalScrollVideoGif: Boolean = false,
     val showCardBadges: Boolean = true,
     val hideRandomFab: Boolean = false,
     val privacyBlurEnabled: Boolean = false,
     val flagSecureEnabled: Boolean = false,
     val slideshowIntervalSeconds: Int = 4,
-    val blacklistTags: List<String> = listOf("gore", "scat")
+    val blacklistTags: List<String> = listOf("gore", "scat"),
+    val enabledSources: List<String> = listOf(ContentSource.RULE34.id),
+    val nsfwConfirmed: Boolean = false,
+    val onboardingCompleted: Boolean = false
 )

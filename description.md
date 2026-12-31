@@ -1,2 +1,2 @@
-Exprule is an Android viewer for Rule34 built with Kotlin, Jetpack Compose, and Material 3 Expressive.
-Browse the feed with tag autocomplete, watch GIFs and videos in a custom player, read ultra-tall stories in full-width tiled mode with bookmarks, and save originals to your gallery.
+Exprule is a multi-source Booru viewer for Android built with Kotlin, Jetpack Compose, and Material 3 Expressive.
+Mix SFW and 18+ sources like Zerochan, Alcy, yande.re, Konachan, Danbooru, waifu.im, Gelbooru, and Rule34 in one feed, with tag search, video player, tiled story reader, and downloads.

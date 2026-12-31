@@ -1,3 +1,23 @@
+## v2.0.0
+
+- **Multi-Source Booru Viewer:**
+  - Exprule is now a multi-source Booru viewer supporting **Zerochan**, **Alcy**, **yande.re**, **Konachan**, **Danbooru**, **waifu.im**, **Gelbooru**, and **Rule34**.
+  - Mix one or several sources in a unified feed (round-robin interleaving, parallel loading, per-host `Referer`/`User-Agent`, collision-free post IDs, and source badges).
+  - Most sources work without logging in; optional **Gelbooru** API keys can be configured in Settings.
+  - Added an **`18+`** badge above NSFW sources with a one-time age confirmation dialog.
+- **New Start Screen (Onboarding):**
+  - Replaced the mandatory login screen with an M3E feed setup screen (*"Let's set up your feed"*) to pick SFW and optional 18+ sources right away.
+  - Simplified the main search bar hint to **Search tags**.
+- **Viewer & Player:**
+  - Added a **YouTube-style single bottom bar** for video playback in landscape mode (full-width seekbar + unified playback and post actions).
+  - Added separate fullscreen swipe direction settings for **Photos** and **Video / GIF** (`Horizontal` / `Vertical`), keeping tall stories on horizontal switching so vertical reading stays smooth.
+- **Stories Reader, Localization & Polish:**
+  - Upgraded the story reader with async JPEG disk writes, parallel lock-free disk workers, instant scroll wakeup, low-res preview strip fallback, screen-width downscaling, `prepareToDraw()`, and `meta.txt` fast reopen.
+  - Added full **English** and **Russian** localization with a flicker-free in-app language switcher (`no activity recreation`).
+  - Matched the width and height of the **Smart paste** and **Open site** buttons on the API login screen.
+
+---
+
 ## v1.1.0
 
 - **Stories & Comic Reader:**

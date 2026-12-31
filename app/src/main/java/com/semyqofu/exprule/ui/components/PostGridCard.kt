@@ -194,6 +194,7 @@ fun PostGridCard(
     isFavorite: Boolean,
     isDownloaded: Boolean,
     hasBookmark: Boolean = false,
+    showSourceBadge: Boolean = false,
     staggered: Boolean,
     showBadges: Boolean,
     privacyBlur: Boolean,
@@ -400,23 +401,43 @@ fun PostGridCard(
             }
         }
 
-        // Saved comic bookmark badge
-        if (hasBookmark) {
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f),
-                shape = CircleShape,
+        // Saved comic bookmark badge or subtle source badge (when multiple sources enabled)
+        if (hasBookmark || (showSourceBadge && showBadges)) {
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(MdSpacing.xs)
+                    .padding(MdSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Bookmark,
-                    contentDescription = stringResource(R.string.cd_has_bookmark),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .size(14.dp)
-                )
+                if (showSourceBadge && showBadges) {
+                    Surface(
+                        color = ScorePillBg,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = post.contentSource.displayName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.92f),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                if (hasBookmark) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f),
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bookmark,
+                            contentDescription = stringResource(R.string.cd_has_bookmark),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .padding(4.dp)
+                                .size(14.dp)
+                        )
+                    }
+                }
             }
         }
 

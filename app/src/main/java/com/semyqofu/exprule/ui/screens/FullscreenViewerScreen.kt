@@ -2,6 +2,7 @@ package com.semyqofu.exprule.ui.screens
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
@@ -31,20 +32,27 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -112,6 +120,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -224,7 +233,16 @@ fun FullscreenViewerScreen(
     }
 
     val safeStart = initialIndex.coerceIn(0, posts.lastIndex)
-    val pagerState = rememberPagerState(initialPage = safeStart) { posts.size }
+    var activePageIndex by remember { mutableIntStateOf(safeStart) }
+    var settledPost by remember { mutableStateOf(posts[safeStart]) }
+    val useVerticalPager = !settledPost.isTallComic && if (
+        settledPost.mediaType == MediaType.VIDEO || settledPost.mediaType == MediaType.GIF
+    ) {
+        settings.verticalScrollVideoGif
+    } else {
+        settings.verticalScrollPhotos
+    }
+
     var showChrome by remember { mutableStateOf(true) }
     var forceOriginalHd by remember { mutableStateOf(settings.preferOriginalInViewer) }
     var slideshowActive by remember { mutableStateOf(false) }
@@ -262,24 +280,17 @@ fun FullscreenViewerScreen(
         }
     }
 
-    val currentPost = posts.getOrNull(pagerState.currentPage) ?: posts.first()
+    val currentPost = posts.getOrNull(activePageIndex) ?: posts.first()
     val isFav = currentPost.id in favoriteIds
     val isDownloaded = currentPost.id in downloadedIds
     val currentProgress = downloadProgress[currentPost.id]
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscapeVideo = isLandscape && currentPost.mediaType == MediaType.VIDEO
 
     // Auto-load next page when swiping close to end
-    LaunchedEffect(pagerState.currentPage, posts.size) {
-        if (pagerState.currentPage >= posts.size - 5) {
+    LaunchedEffect(activePageIndex, posts.size) {
+        if (activePageIndex >= posts.size - 5) {
             onLoadMore()
-        }
-    }
-
-    // Slideshow auto-advance
-    LaunchedEffect(slideshowActive, pagerState.currentPage, posts.size) {
-        if (slideshowActive && posts.size > 1) {
-            delay(settings.slideshowIntervalSeconds * 1000L)
-            val next = if (pagerState.currentPage < posts.lastIndex) pagerState.currentPage + 1 else 0
-            pagerState.animateScrollToPage(next)
         }
     }
 
@@ -288,37 +299,95 @@ fun FullscreenViewerScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        HorizontalPager(
-            state = pagerState,
-            key = { posts[it].id },
-            beyondViewportPageCount = 1,
-            modifier = Modifier.fillMaxSize()
-        ) { pageIndex ->
-            val post = posts[pageIndex]
-            val isActivePage = pagerState.currentPage == pageIndex
+        androidx.compose.runtime.key(useVerticalPager) {
+            val pagerState = rememberPagerState(
+                initialPage = activePageIndex.coerceIn(0, posts.lastIndex)
+            ) { posts.size }
 
-            if (post.mediaType == MediaType.VIDEO) {
-                VideoViewerPage(
-                    post = post,
-                    isActivePage = isActivePage,
-                    showChrome = showChrome,
-                    autoPlay = settings.autoPlayVideo,
-                    mutedByDefault = settings.videoMutedByDefault,
-                    onToggleChrome = { showChrome = !showChrome }
-                )
-            } else if (post.isTallComic) {
-                TallComicImagePage(
-                    post = post,
-                    showChrome = showChrome,
-                    bookmark = comicBookmarks[post.id],
-                    onPositionChanged = { snapshot -> comicSnapshots[post.id] = snapshot },
-                    onToggleChrome = { showChrome = !showChrome }
+            LaunchedEffect(pagerState) {
+                snapshotFlow { pagerState.currentPage }
+                    .distinctUntilChanged()
+                    .collect { page -> activePageIndex = page }
+            }
+
+            LaunchedEffect(pagerState, posts) {
+                snapshotFlow { pagerState.settledPage }
+                    .distinctUntilChanged()
+                    .collect { settled ->
+                        posts.getOrNull(settled)?.let { settledPost = it }
+                    }
+            }
+
+            // Slideshow auto-advance
+            LaunchedEffect(slideshowActive, pagerState, posts.size) {
+                if (slideshowActive && posts.size > 1) {
+                    while (true) {
+                        delay(settings.slideshowIntervalSeconds * 1000L)
+                        val next = if (pagerState.currentPage < posts.lastIndex) pagerState.currentPage + 1 else 0
+                        pagerState.animateScrollToPage(next)
+                    }
+                }
+            }
+
+            val pageContent: @Composable PagerScope.(Int) -> Unit = { pageIndex ->
+                val post = posts[pageIndex]
+                val isActivePage = pagerState.currentPage == pageIndex
+
+                if (post.mediaType == MediaType.VIDEO) {
+                    val pageIsFav = post.id in favoriteIds
+                    val pageIsDownloaded = post.id in downloadedIds
+                    val pageProgress = downloadProgress[post.id]
+                    VideoViewerPage(
+                        post = post,
+                        isActivePage = isActivePage,
+                        showChrome = showChrome,
+                        autoPlay = settings.autoPlayVideo,
+                        mutedByDefault = settings.videoMutedByDefault,
+                        isFavorite = pageIsFav,
+                        isDownloaded = pageIsDownloaded,
+                        downloadProgress = pageProgress,
+                        isPreparingShare = isPreparingShare,
+                        onToggleChrome = { showChrome = !showChrome },
+                        onToggleFavorite = { onToggleFavorite(post) },
+                        onDownload = { onDownload(post) },
+                        onShareMedia = { onShareMedia(post) },
+                        onOpenInfo = {
+                            onLoadComments(post.id)
+                            showInfoSheet = true
+                        }
+                    )
+                } else if (post.isTallComic) {
+                    TallComicImagePage(
+                        post = post,
+                        showChrome = showChrome,
+                        bookmark = comicBookmarks[post.id],
+                        onPositionChanged = { snapshot -> comicSnapshots[post.id] = snapshot },
+                        onToggleChrome = { showChrome = !showChrome }
+                    )
+                } else {
+                    ZoomableImagePage(
+                        post = post,
+                        preferOriginal = forceOriginalHd,
+                        onToggleChrome = { showChrome = !showChrome }
+                    )
+                }
+            }
+
+            if (useVerticalPager) {
+                VerticalPager(
+                    state = pagerState,
+                    key = { posts[it].id },
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.fillMaxSize(),
+                    pageContent = pageContent
                 )
             } else {
-                ZoomableImagePage(
-                    post = post,
-                    preferOriginal = forceOriginalHd,
-                    onToggleChrome = { showChrome = !showChrome }
+                HorizontalPager(
+                    state = pagerState,
+                    key = { posts[it].id },
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.fillMaxSize(),
+                    pageContent = pageContent
                 )
             }
         }
@@ -367,12 +436,12 @@ fun FullscreenViewerScreen(
 
                         Column {
                             Text(
-                                text = "#${currentPost.id}",
+                                text = "${currentPost.contentSource.displayName} • #${currentPost.shownId}",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = Color.White
                             )
                             Text(
-                                text = "${pagerState.currentPage + 1} / ${posts.size}" +
+                                text = "${activePageIndex + 1} / ${posts.size}" +
                                     if (currentPost.width > 0) " • ${currentPost.width}×${currentPost.height}" else "",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.78f)
@@ -505,9 +574,9 @@ fun FullscreenViewerScreen(
             }
         }
 
-        // Bottom Expressive Floating Pill Toolbar
+        // Bottom Expressive Floating Pill Toolbar (hidden for landscape video, which uses a single YouTube-style bar)
         AnimatedVisibility(
-            visible = showChrome,
+            visible = showChrome && !isLandscapeVideo,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier
@@ -684,7 +753,7 @@ fun FullscreenViewerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.viewer_post_title, currentPost.id),
+                        text = "${currentPost.contentSource.displayName} • ${stringResource(R.string.viewer_post_title, currentPost.shownId)}",
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Surface(
@@ -2202,10 +2271,19 @@ private fun VideoViewerPage(
     showChrome: Boolean,
     autoPlay: Boolean,
     mutedByDefault: Boolean,
-    onToggleChrome: () -> Unit
+    isFavorite: Boolean,
+    isDownloaded: Boolean,
+    downloadProgress: Float?,
+    isPreparingShare: Boolean,
+    onToggleChrome: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onDownload: () -> Unit,
+    onShareMedia: () -> Unit,
+    onOpenInfo: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     var isMuted by remember(post.id) { mutableStateOf(mutedByDefault) }
     var isPlaying by remember(post.id) { mutableStateOf(autoPlay) }
@@ -2224,7 +2302,9 @@ private fun VideoViewerPage(
     val exoPlayer = remember(post.id) {
         val httpFactory = DefaultHttpDataSource.Factory()
             .setUserAgent(Rule34ApiClient.USER_AGENT)
-            .setDefaultRequestProperties(mapOf("Referer" to "https://rule34.xxx/"))
+            .setDefaultRequestProperties(
+                mapOf("Referer" to "${post.contentSource.baseWebUrl}/")
+            )
             .setAllowCrossProtocolRedirects(true)
 
         ExoPlayer.Builder(context)
@@ -2459,187 +2539,471 @@ private fun VideoViewerPage(
             }
         }
 
-        // Custom Material 3 Expressive Video Control Pill (cleanly above bottom toolbar)
-        AnimatedVisibility(
-            visible = showChrome && !hasError,
-            enter = fadeIn() + slideInVertically { it / 2 },
-            exit = fadeOut() + slideOutVertically { it / 2 },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(start = MdSpacing.md, end = MdSpacing.md, bottom = 84.dp)
-        ) {
-            val safeDuration = durationMs.coerceAtLeast(1L).toFloat()
-            val sliderValue = if (isScrubbing) scrubPositionMs else positionMs.toFloat().coerceIn(0f, safeDuration)
-
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-                tonalElevation = 4.dp,
-                shadowElevation = 6.dp,
-                modifier = Modifier
-                    .widthIn(max = ViewerFloatingBarWidth)
-                    .fillMaxWidth()
+        // Bottom Controls:
+        // - Landscape: single YouTube-style full-width bottom bar (seekbar + unified playback & post actions)
+        // - Portrait: expressive floating pill stacked above the viewer action toolbar
+        if (isLandscape) {
+            AnimatedVisibility(
+                visible = showChrome,
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut() + slideOutVertically { it / 2 },
+                modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = MdSpacing.md, vertical = MdSpacing.xs)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)
-                    ) {
-                        Text(
-                            text = formatMediaTime(sliderValue.toLong()),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Slider(
-                            value = sliderValue,
-                            onValueChange = { newVal ->
-                                isScrubbing = true
-                                scrubPositionMs = newVal
-                            },
-                            onValueChangeFinished = {
-                                exoPlayer.seekTo(scrubPositionMs.toLong())
-                                positionMs = scrubPositionMs.toLong()
-                                isScrubbing = false
-                            },
-                            valueRange = 0f..safeDuration,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            ),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = formatMediaTime(durationMs),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                val safeDuration = durationMs.coerceAtLeast(1L).toFloat()
+                val sliderValue = if (isScrubbing) scrubPositionMs else positionMs.toFloat().coerceIn(0f, safeDuration)
+                val favScale by animateFloatAsState(
+                    targetValue = if (isFavorite) 1.12f else 1f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "landscapeFavScale"
+                )
 
-                    Row(
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.55f),
+                                    Color.Black.copy(alpha = 0.88f)
+                                )
+                            )
+                        )
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .padding(start = MdSpacing.md, end = MdSpacing.md, top = MdSpacing.md, bottom = MdSpacing.xs)
+                ) {
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            IconButton(
-                                onClick = { seekBy(-5_000L) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Replay5,
-                                    contentDescription = stringResource(R.string.cd_rewind_5),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = { togglePlayPause() },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = stringResource(R.string.cd_play_pause),
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            IconButton(
-                                onClick = { seekBy(5_000L) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Forward5,
-                                    contentDescription = stringResource(R.string.cd_forward_5),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                        if (!hasError) {
+                            Slider(
+                                value = sliderValue,
+                                onValueChange = { newVal ->
+                                    isScrubbing = true
+                                    scrubPositionMs = newVal
+                                },
+                                onValueChangeFinished = {
+                                    exoPlayer.seekTo(scrubPositionMs.toLong())
+                                    positionMs = scrubPositionMs.toLong()
+                                    isScrubbing = false
+                                },
+                                valueRange = 0f..safeDuration,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                                    inactiveTrackColor = Color.White.copy(alpha = 0.30f)
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(24.dp)
+                            )
                         }
 
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Left: playback controls + time (YouTube style)
+                            if (!hasError) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { togglePlayPause() },
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                            contentDescription = stringResource(R.string.cd_play_pause),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { seekBy(-5_000L) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Replay5,
+                                            contentDescription = stringResource(R.string.cd_rewind_5),
+                                            tint = Color.White.copy(alpha = 0.92f),
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { seekBy(5_000L) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Forward5,
+                                            contentDescription = stringResource(R.string.cd_forward_5),
+                                            tint = Color.White.copy(alpha = 0.92f),
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { isMuted = !isMuted },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isMuted) {
+                                                Icons.AutoMirrored.Rounded.VolumeOff
+                                            } else {
+                                                Icons.AutoMirrored.Rounded.VolumeUp
+                                            },
+                                            contentDescription = stringResource(R.string.cd_sound),
+                                            tint = if (isMuted) {
+                                                MaterialTheme.colorScheme.error
+                                            } else Color.White,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = "${formatMediaTime(sliderValue.toLong())} / ${formatMediaTime(durationMs)}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White.copy(alpha = 0.92f)
+                                    )
+                                }
+                            } else {
+                                Spacer(Modifier.width(1.dp))
+                            }
+
+                            // Right: player options + post actions unified in the same bar
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                if (!hasError) {
+                                    Surface(
+                                        onClick = {
+                                            playbackSpeed = when (playbackSpeed) {
+                                                0.5f -> 1f
+                                                1f -> 1.5f
+                                                1.5f -> 2f
+                                                else -> 0.5f
+                                            }
+                                        },
+                                        shape = CircleShape,
+                                        color = if (playbackSpeed != 1f) {
+                                            MaterialTheme.colorScheme.tertiaryContainer
+                                        } else {
+                                            Color.White.copy(alpha = 0.16f)
+                                        }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Speed,
+                                                contentDescription = stringResource(R.string.cd_speed),
+                                                tint = if (playbackSpeed != 1f) {
+                                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                                } else Color.White.copy(alpha = 0.9f),
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}×" else "${playbackSpeed}×",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (playbackSpeed != 1f) {
+                                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                                } else Color.White
+                                            )
+                                        }
+                                    }
+
+                                    IconButton(
+                                        onClick = { isLooping = !isLooping },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                                            contentDescription = stringResource(R.string.cd_loop),
+                                            tint = if (isLooping) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else Color.White.copy(alpha = 0.85f),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                // Favorite
+                                IconButton(
+                                    onClick = onToggleFavorite,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .scale(favScale)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        contentDescription = stringResource(R.string.cd_favorite),
+                                        tint = if (isFavorite) MaterialTheme.colorScheme.primary else Color.White,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+
+                                // Download
+                                IconButton(
+                                    onClick = onDownload,
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    when {
+                                        downloadProgress != null -> {
+                                            CircularProgressIndicator(
+                                                progress = { downloadProgress },
+                                                modifier = Modifier.size(20.dp),
+                                                strokeWidth = 2.5.dp,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+
+                                        isDownloaded -> {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = stringResource(R.string.action_downloaded),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(21.dp)
+                                            )
+                                        }
+
+                                        else -> {
+                                            Icon(
+                                                Icons.Rounded.Download,
+                                                contentDescription = stringResource(R.string.action_download),
+                                                tint = Color.White,
+                                                modifier = Modifier.size(21.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Share
+                                IconButton(
+                                    onClick = onShareMedia,
+                                    enabled = !isPreparingShare,
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    if (isPreparingShare) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = Color.White
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Rounded.Share,
+                                            contentDescription = stringResource(R.string.action_share),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+
+                                // Info, Tags & Comments
+                                IconButton(
+                                    onClick = onOpenInfo,
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Info,
+                                        contentDescription = stringResource(R.string.cd_info_tags),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // Custom Material 3 Expressive Video Control Pill (cleanly above bottom toolbar in portrait)
+            AnimatedVisibility(
+                visible = showChrome && !hasError,
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut() + slideOutVertically { it / 2 },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = MdSpacing.md, end = MdSpacing.md, bottom = 84.dp)
+            ) {
+                val safeDuration = durationMs.coerceAtLeast(1L).toFloat()
+                val sliderValue = if (isScrubbing) scrubPositionMs else positionMs.toFloat().coerceIn(0f, safeDuration)
+
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+                    tonalElevation = 4.dp,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .widthIn(max = ViewerFloatingBarWidth)
+                        .fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = MdSpacing.md, vertical = MdSpacing.xs)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)
                         ) {
-                            // Playback speed cycle pill
-                            Surface(
-                                onClick = {
-                                    playbackSpeed = when (playbackSpeed) {
-                                        0.5f -> 1f
-                                        1f -> 1.5f
-                                        1.5f -> 2f
-                                        else -> 0.5f
-                                    }
+                            Text(
+                                text = formatMediaTime(sliderValue.toLong()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Slider(
+                                value = sliderValue,
+                                onValueChange = { newVal ->
+                                    isScrubbing = true
+                                    scrubPositionMs = newVal
                                 },
-                                shape = CircleShape,
-                                color = if (playbackSpeed != 1f) {
-                                    MaterialTheme.colorScheme.tertiaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                }
+                                onValueChangeFinished = {
+                                    exoPlayer.seekTo(scrubPositionMs.toLong())
+                                    positionMs = scrubPositionMs.toLong()
+                                    isScrubbing = false
+                                },
+                                valueRange = 0f..safeDuration,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = formatMediaTime(durationMs),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                IconButton(
+                                    onClick = { seekBy(-5_000L) },
+                                    modifier = Modifier.size(36.dp)
                                 ) {
                                     Icon(
-                                        Icons.Rounded.Speed,
-                                        contentDescription = stringResource(R.string.cd_speed),
-                                        tint = if (playbackSpeed != 1f) {
-                                            MaterialTheme.colorScheme.onTertiaryContainer
-                                        } else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp)
+                                        Icons.Rounded.Replay5,
+                                        contentDescription = stringResource(R.string.cd_rewind_5),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    Text(
-                                        text = if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}×" else "${playbackSpeed}×",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (playbackSpeed != 1f) {
-                                            MaterialTheme.colorScheme.onTertiaryContainer
-                                        } else MaterialTheme.colorScheme.onSurface
+                                }
+                                IconButton(
+                                    onClick = { togglePlayPause() },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = stringResource(R.string.cd_play_pause),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { seekBy(5_000L) },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Forward5,
+                                        contentDescription = stringResource(R.string.cd_forward_5),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
 
-                            // Loop toggle
-                            IconButton(
-                                onClick = { isLooping = !isLooping },
-                                modifier = Modifier.size(36.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)
                             ) {
-                                Icon(
-                                    imageVector = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                    contentDescription = stringResource(R.string.cd_loop),
-                                    tint = if (isLooping) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // Mute / Unmute
-                            IconButton(
-                                onClick = { isMuted = !isMuted },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isMuted) {
-                                        Icons.AutoMirrored.Rounded.VolumeOff
-                                    } else {
-                                        Icons.AutoMirrored.Rounded.VolumeUp
+                                // Playback speed cycle pill
+                                Surface(
+                                    onClick = {
+                                        playbackSpeed = when (playbackSpeed) {
+                                            0.5f -> 1f
+                                            1f -> 1.5f
+                                            1.5f -> 2f
+                                            else -> 0.5f
+                                        }
                                     },
-                                    contentDescription = stringResource(R.string.cd_sound),
-                                    tint = if (isMuted) {
-                                        MaterialTheme.colorScheme.error
-                                    } else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                    shape = CircleShape,
+                                    color = if (playbackSpeed != 1f) {
+                                        MaterialTheme.colorScheme.tertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHighest
+                                    }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Speed,
+                                            contentDescription = stringResource(R.string.cd_speed),
+                                            tint = if (playbackSpeed != 1f) {
+                                                MaterialTheme.colorScheme.onTertiaryContainer
+                                            } else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}×" else "${playbackSpeed}×",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (playbackSpeed != 1f) {
+                                                MaterialTheme.colorScheme.onTertiaryContainer
+                                            } else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+
+                                // Loop toggle
+                                IconButton(
+                                    onClick = { isLooping = !isLooping },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                                        contentDescription = stringResource(R.string.cd_loop),
+                                        tint = if (isLooping) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                // Mute / Unmute
+                                IconButton(
+                                    onClick = { isMuted = !isMuted },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isMuted) {
+                                            Icons.AutoMirrored.Rounded.VolumeOff
+                                        } else {
+                                            Icons.AutoMirrored.Rounded.VolumeUp
+                                        },
+                                        contentDescription = stringResource(R.string.cd_sound),
+                                        tint = if (isMuted) {
+                                            MaterialTheme.colorScheme.error
+                                        } else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }

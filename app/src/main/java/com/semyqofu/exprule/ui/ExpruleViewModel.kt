@@ -17,6 +17,7 @@ import com.semyqofu.exprule.data.local.ExpruleStorage
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.model.AppSettings
 import com.semyqofu.exprule.data.model.ComicBookmark
+import com.semyqofu.exprule.data.model.ContentSource
 import com.semyqofu.exprule.data.model.FeedSort
 import com.semyqofu.exprule.data.model.MediaFilter
 import com.semyqofu.exprule.data.model.RatingFilter
@@ -24,10 +25,15 @@ import com.semyqofu.exprule.data.model.Rule34Comment
 import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.data.model.SavedCollection
 import com.semyqofu.exprule.data.model.TagSuggestion
+import com.semyqofu.exprule.data.remote.MultiSourceApiClient
 import com.semyqofu.exprule.data.remote.Rule34ApiClient
 import com.semyqofu.exprule.data.remote.Rule34AuthException
+import com.semyqofu.exprule.data.remote.SourceQuery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +73,8 @@ sealed interface UiEvent {
 data class ExpruleUiState(
     val selectedTab: AppTab = AppTab.FEED,
     val credentials: ApiCredentials = ApiCredentials(),
+    val gelbooruCredentials: ApiCredentials = ApiCredentials(),
+    val showOnboarding: Boolean = false,
     val showAuthScreen: Boolean = false,
     val authValidating: Boolean = false,
     val authError: String? = null,
@@ -140,6 +148,10 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         okHttpClient = app.sharedOkHttpClient,
         errorMessage = { resId, args -> getStr(resId, *args) }
     )
+    private val multiApi = MultiSourceApiClient(
+        okHttpClient = app.sharedOkHttpClient,
+        rule34Api = api
+    )
     private val downloader = MediaDownloader(application, app.sharedOkHttpClient)
 
     private fun getStr(@StringRes id: Int, vararg args: Any): String {
@@ -166,6 +178,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         val creds = storage.loadCredentials()
+        val gelbooruCreds = storage.loadGelbooruCredentials()
         val favs = storage.loadFavorites()
         val collections = storage.loadCollections()
         val history = storage.loadSearchHistory()
@@ -173,10 +186,20 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         val bookmarks = storage.loadComicBookmarks()
         val settings = storage.loadSettings()
 
+        val activeSources = settings.enabledSources.mapNotNull { ContentSource.fromId(it) }
+        val hasUsableSourceWithoutAuth = activeSources.any { !it.requiresAuth } ||
+            (ContentSource.GELBOORU in activeSources && gelbooruCreds.isConfigured)
+        val isReturningUser = settings.onboardingCompleted ||
+            creds.isConfigured ||
+            gelbooruCreds.isConfigured ||
+            favs.isNotEmpty()
+
         _uiState.update {
             it.copy(
                 credentials = creds,
-                showAuthScreen = !creds.isConfigured,
+                gelbooruCredentials = gelbooruCreds,
+                showOnboarding = !isReturningUser,
+                showAuthScreen = isReturningUser && !creds.isConfigured && !hasUsableSourceWithoutAuth,
                 favorites = favs,
                 favoriteIds = favs.map { p -> p.id }.toSet(),
                 collections = collections,
@@ -187,7 +210,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
             )
         }
         refreshCacheSize()
-        if (creds.isConfigured) {
+        if (isReturningUser && (creds.isConfigured || hasUsableSourceWithoutAuth)) {
             loadFeed(reset = true)
         }
     }
@@ -196,6 +219,42 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(selectedTab = tab) }
         if (tab == AppTab.SETTINGS) {
             refreshCacheSize()
+        }
+    }
+
+    fun completeOnboarding(selectedSources: List<ContentSource>, nsfwConfirmed: Boolean) {
+        val nextIds = selectedSources.map { it.id }.distinct().ifEmpty { listOf(ContentSource.ZEROCHAN.id) }
+        val updatedSettings = _uiState.value.settings.copy(
+            enabledSources = nextIds,
+            nsfwConfirmed = _uiState.value.settings.nsfwConfirmed || nsfwConfirmed,
+            onboardingCompleted = true
+        )
+        storage.saveSettings(updatedSettings)
+        _uiState.update {
+            it.copy(
+                settings = updatedSettings,
+                showOnboarding = false,
+                showAuthScreen = false
+            )
+        }
+        loadFeed(reset = true)
+    }
+
+    fun openRule34AuthFromOnboarding(selectedSources: List<ContentSource>, nsfwConfirmed: Boolean) {
+        val nextIds = (selectedSources + ContentSource.RULE34).map { it.id }.distinct()
+        val updatedSettings = _uiState.value.settings.copy(
+            enabledSources = nextIds,
+            nsfwConfirmed = _uiState.value.settings.nsfwConfirmed || nsfwConfirmed,
+            onboardingCompleted = true
+        )
+        storage.saveSettings(updatedSettings)
+        _uiState.update {
+            it.copy(
+                settings = updatedSettings,
+                showOnboarding = false,
+                showAuthScreen = true,
+                authError = null
+            )
         }
     }
 
@@ -242,18 +301,66 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun saveGelbooruCredentials(userId: String, apiKey: String) {
+        val creds = ApiCredentials(userId = userId.trim(), apiKey = apiKey.trim())
+        if (creds.isConfigured) {
+            storage.saveGelbooruCredentials(creds)
+        } else {
+            storage.clearGelbooruCredentials()
+        }
+        _uiState.update { it.copy(gelbooruCredentials = creds) }
+        _events.tryEmit(
+            UiEvent.Snackbar(
+                getStr(if (creds.isConfigured) R.string.msg_gelbooru_saved else R.string.msg_gelbooru_cleared)
+            )
+        )
+        if (ContentSource.GELBOORU.id in _uiState.value.settings.enabledSources) {
+            loadFeed(reset = true)
+        }
+    }
+
+    fun toggleSource(source: ContentSource) {
+        val currentIds = _uiState.value.settings.enabledSources
+        val alreadyEnabled = source.id in currentIds
+        val nextIds = if (alreadyEnabled) {
+            if (currentIds.size <= 1) {
+                _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_source_min_one)))
+                return
+            }
+            currentIds.filterNot { it == source.id }
+        } else {
+            currentIds + source.id
+        }
+        updateSettings { it.copy(enabledSources = nextIds) }
+        loadFeed(reset = true)
+    }
+
+    fun confirmNsfwAndEnableSource(source: ContentSource) {
+        val currentIds = _uiState.value.settings.enabledSources
+        val nextIds = if (source.id in currentIds) currentIds else currentIds + source.id
+        updateSettings { it.copy(nsfwConfirmed = true, enabledSources = nextIds) }
+        loadFeed(reset = true)
+    }
+
     fun logoutApi() {
         storage.clearCredentials()
+        val activeSources = _uiState.value.settings.enabledSources.mapNotNull { ContentSource.fromId(it) }
+        val hasOtherSource = activeSources.any {
+            it != ContentSource.RULE34 && (!it.requiresAuth || (it == ContentSource.GELBOORU && _uiState.value.gelbooruCredentials.isConfigured))
+        }
         _uiState.update {
             it.copy(
                 credentials = ApiCredentials(),
-                posts = emptyList(),
-                showAuthScreen = true,
-                feedRequiresAuth = true,
+                posts = if (hasOtherSource) it.posts else emptyList(),
+                showAuthScreen = !hasOtherSource,
+                feedRequiresAuth = !hasOtherSource,
                 authError = null
             )
         }
         _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_api_logged_out)))
+        if (hasOtherSource) {
+            loadFeed(reset = true)
+        }
     }
 
     private fun buildEffectiveQuery(state: ExpruleUiState): String {
@@ -310,14 +417,70 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
 
-            val query = buildEffectiveQuery(_uiState.value)
+            val snapshot = _uiState.value
+            val sources = snapshot.settings.enabledSources
+                .mapNotNull { ContentSource.fromId(it) }
+                .ifEmpty { listOf(ContentSource.RULE34) }
+            val perSourceLimit = if (sources.size == 1) 40 else (42 / sources.size).coerceIn(10, 24)
+            val sourceQuery = SourceQuery(
+                activeTags = snapshot.activeTags,
+                sort = snapshot.sort,
+                rating = snapshot.ratingFilter,
+                media = snapshot.mediaFilter,
+                blacklistTags = snapshot.settings.blacklistTags
+            )
+
             try {
-                val fetched = api.fetchPosts(
-                    tags = query,
-                    page = nextPage,
-                    limit = 40,
-                    credentials = _uiState.value.credentials
-                )
+                val outcomes = coroutineScope {
+                    sources.map { source ->
+                        async {
+                            source to runCatching {
+                                multiApi.fetchFromSource(
+                                    source = source,
+                                    query = sourceQuery,
+                                    page = nextPage,
+                                    limit = perSourceLimit,
+                                    rule34Credentials = snapshot.credentials,
+                                    gelbooruCredentials = snapshot.gelbooruCredentials
+                                )
+                            }
+                        }
+                    }.awaitAll()
+                }
+
+                val successes = outcomes.mapNotNull { (_, res) -> res.getOrNull() }
+                val failures = outcomes.mapNotNull { (src, res) -> res.exceptionOrNull()?.let { src to it } }
+
+                if (successes.isEmpty() && failures.isNotEmpty()) {
+                    val onlyAuthErrors = failures.all { it.second is Rule34AuthException }
+                    val msg = if (failures.size == 1) {
+                        failures.first().second.message ?: getStr(R.string.msg_feed_load_failed)
+                    } else {
+                        failures.joinToString("\n") { (src, err) ->
+                            "${src.displayName}: ${err.message ?: getStr(R.string.msg_feed_load_failed)}"
+                        }
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isLoadingFeed = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            feedError = msg,
+                            feedRequiresAuth = onlyAuthErrors && sources.all { s -> s == ContentSource.RULE34 }
+                        )
+                    }
+                    return@launch
+                }
+
+                // Interleave results round-robin so mixed sources feel balanced in the feed
+                val fetched = buildList {
+                    val maxLen = successes.maxOfOrNull { it.size } ?: 0
+                    for (i in 0 until maxLen) {
+                        for (list in successes) {
+                            if (i < list.size) add(list[i])
+                        }
+                    }
+                }
 
                 val blockedLower = _uiState.value.settings.blacklistTags
                     .map { it.trim().lowercase().removePrefix("-") }
@@ -344,25 +507,16 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                         val existingIds = state.posts.mapTo(HashSet()) { it.id }
                         state.posts + cleanFetched.filter { it.id !in existingIds }
                     }
+                    val hasMoreFromAny = successes.any { it.size >= (perSourceLimit / 2).coerceAtLeast(4) }
                     state.copy(
                         posts = merged,
                         currentPage = nextPage,
                         isLoadingFeed = false,
                         isRefreshing = false,
                         isLoadingMore = false,
-                        hasMore = fetched.size >= 20,
+                        hasMore = hasMoreFromAny,
                         feedError = null,
                         feedRequiresAuth = false
-                    )
-                }
-            } catch (authEx: Rule34AuthException) {
-                _uiState.update {
-                    it.copy(
-                        isLoadingFeed = false,
-                        isRefreshing = false,
-                        isLoadingMore = false,
-                        feedError = authEx.message,
-                        feedRequiresAuth = true
                     )
                 }
             } catch (e: Throwable) {
@@ -407,7 +561,10 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         autocompleteJob = viewModelScope.launch {
             delay(220)
             _uiState.update { it.copy(isSearchingTags = true) }
-            val result = api.autocompleteTags(activeToken)
+            val enabled = _uiState.value.settings.enabledSources
+                .mapNotNull { ContentSource.fromId(it) }
+                .toSet()
+            val result = multiApi.autocompleteTags(activeToken, enabled, _uiState.value.credentials)
             _uiState.update { it.copy(suggestions = result, isSearchingTags = false) }
         }
     }
@@ -584,9 +741,16 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
 
     fun loadCommentsForPost(postId: Long) {
         if (_uiState.value.commentsByPost.containsKey(postId)) return
+        val post = _uiState.value.posts.firstOrNull { it.id == postId }
+            ?: _uiState.value.favorites.firstOrNull { it.id == postId }
+            ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(loadingCommentsPostId = postId) }
-            val comments = api.fetchComments(postId, _uiState.value.credentials)
+            val comments = multiApi.fetchComments(
+                post = post,
+                rule34Credentials = _uiState.value.credentials,
+                gelbooruCredentials = _uiState.value.gelbooruCredentials
+            )
             _uiState.update {
                 it.copy(
                     commentsByPost = it.commentsByPost + (postId to comments),

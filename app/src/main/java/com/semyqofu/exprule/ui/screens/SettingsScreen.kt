@@ -1,5 +1,7 @@
 package com.semyqofu.exprule.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BrightnessAuto
@@ -35,8 +38,13 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
@@ -46,6 +54,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
@@ -56,6 +65,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.toShape
@@ -67,12 +77,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.semyqofu.exprule.BuildConfig
 import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.AppSettings
+import com.semyqofu.exprule.data.model.ContentSource
+import com.semyqofu.exprule.data.remote.Rule34ApiClient
 import com.semyqofu.exprule.ui.ExpruleUiState
 import com.semyqofu.exprule.ui.components.ExpruleMascotLogo
 import com.semyqofu.exprule.ui.theme.MdSpacing
@@ -89,13 +103,19 @@ fun SettingsScreen(
     onChangeLanguage: (String) -> Unit,
     onOpenAuth: () -> Unit,
     onLogout: () -> Unit,
+    onToggleSource: (ContentSource) -> Unit,
+    onConfirmNsfwAndEnableSource: (ContentSource) -> Unit,
+    onSaveGelbooruCredentials: (String, String) -> Unit,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onAddBlacklistTag: (String) -> Unit,
     onRemoveBlacklistTag: (String) -> Unit,
     onClearCache: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var blacklistInput by remember { mutableStateOf("") }
+    var pendingNsfwSource by remember { mutableStateOf<ContentSource?>(null) }
+    var showGelbooruDialog by remember { mutableStateOf(false) }
     val settings = state.settings
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -119,7 +139,166 @@ fun SettingsScreen(
                 )
             }
 
-            // 1. API Account Card
+            // 1. Feed Sources (SFW & 18+ NSFW)
+            item {
+                val sfwSources = remember { ContentSource.entries.filter { !it.isNsfw } }
+                val nsfwSources = remember { ContentSource.entries.filter { it.isNsfw } }
+                val enabledSet = settings.enabledSources.toSet()
+
+                SettingsGroupCard(
+                    title = stringResource(R.string.settings_sources_section),
+                    icon = { Icon(Icons.Rounded.Public, contentDescription = null) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_sources_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Text(
+                        text = stringResource(R.string.settings_sources_sfw_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(MdSpacing.xxs)
+                    ) {
+                        sfwSources.forEach { src ->
+                            val selected = src.id in enabledSet
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onToggleSource(src) },
+                                label = { Text(src.displayName) },
+                                leadingIcon = if (selected) {
+                                    {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                } else null,
+                                shape = CircleShape
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                        modifier = Modifier.padding(top = MdSpacing.xxs)
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = CircleShape
+                        ) {
+                            Text(
+                                text = "18+",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.settings_sources_nsfw_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(MdSpacing.xxs)
+                    ) {
+                        nsfwSources.forEach { src ->
+                            val selected = src.id in enabledSet
+                            val needsKey = (src == ContentSource.RULE34 && !state.credentials.isConfigured) ||
+                                (src == ContentSource.GELBOORU && !state.gelbooruCredentials.isConfigured)
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    if (!selected && !settings.nsfwConfirmed) {
+                                        pendingNsfwSource = src
+                                    } else {
+                                        onToggleSource(src)
+                                    }
+                                },
+                                label = { Text(src.displayName) },
+                                leadingIcon = when {
+                                    selected -> {
+                                        {
+                                            Icon(
+                                                Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    needsKey -> {
+                                        {
+                                            Icon(
+                                                Icons.Rounded.Key,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
+                                    }
+                                    else -> null
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+                                    selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer
+                                ),
+                                shape = CircleShape
+                            )
+                        }
+                    }
+
+                    if (ContentSource.GELBOORU.id in enabledSet) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = MdSpacing.sm, vertical = MdSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_gelbooru_api_title),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            if (state.gelbooruCredentials.isConfigured) {
+                                                R.string.settings_gelbooru_api_connected
+                                            } else {
+                                                R.string.settings_gelbooru_api_needed
+                                            }
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                TextButton(onClick = { showGelbooruDialog = true }) {
+                                    Text(stringResource(R.string.settings_gelbooru_api_btn))
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.settings_sources_no_auth_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // 2. Rule34 API Account Card
             item {
                 SettingsGroupCard(
                     title = stringResource(R.string.settings_api_section),
@@ -443,6 +622,28 @@ fun SettingsScreen(
                         onCheckedChange = { onUpdateSettings { s -> s.copy(videoMutedByDefault = it) } }
                     )
 
+                    ScrollDirectionSelector(
+                        label = stringResource(R.string.settings_scroll_photos_label),
+                        isVertical = settings.verticalScrollPhotos,
+                        onSelectVertical = { vertical ->
+                            onUpdateSettings { s -> s.copy(verticalScrollPhotos = vertical) }
+                        }
+                    )
+
+                    ScrollDirectionSelector(
+                        label = stringResource(R.string.settings_scroll_video_gif_label),
+                        isVertical = settings.verticalScrollVideoGif,
+                        onSelectVertical = { vertical ->
+                            onUpdateSettings { s -> s.copy(verticalScrollVideoGif = vertical) }
+                        }
+                    )
+
+                    Text(
+                        text = stringResource(R.string.settings_scroll_stories_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
                     Text(
                         text = stringResource(R.string.settings_slideshow_label),
                         style = MaterialTheme.typography.labelLarge,
@@ -614,6 +815,119 @@ fun SettingsScreen(
             }
         }
     }
+
+    pendingNsfwSource?.let { src ->
+        AlertDialog(
+            onDismissRequest = { pendingNsfwSource = null },
+            icon = {
+                Icon(
+                    Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = { Text(stringResource(R.string.dialog_nsfw_title)) },
+            text = { Text(stringResource(R.string.dialog_nsfw_body, src.displayName)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingNsfwSource = null
+                        onConfirmNsfwAndEnableSource(src)
+                    }
+                ) {
+                    Text(stringResource(R.string.dialog_nsfw_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingNsfwSource = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    if (showGelbooruDialog) {
+        var gUserId by remember { mutableStateOf(state.gelbooruCredentials.userId) }
+        var gApiKey by remember { mutableStateOf(state.gelbooruCredentials.apiKey) }
+        AlertDialog(
+            onDismissRequest = { showGelbooruDialog = false },
+            title = { Text(stringResource(R.string.dialog_gelbooru_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
+                    Text(
+                        text = stringResource(R.string.dialog_gelbooru_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = gUserId,
+                        onValueChange = { raw ->
+                            val parsed = Rule34ApiClient.parseRawCredentialString(raw)
+                            if (parsed != null) {
+                                gUserId = parsed.userId
+                                gApiKey = parsed.apiKey
+                            } else {
+                                gUserId = raw
+                            }
+                        },
+                        label = { Text("User ID") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = gApiKey,
+                        onValueChange = { raw ->
+                            val parsed = Rule34ApiClient.parseRawCredentialString(raw)
+                            if (parsed != null) {
+                                gUserId = parsed.userId
+                                gApiKey = parsed.apiKey
+                            } else {
+                                gApiKey = raw
+                            }
+                        },
+                        label = { Text("API Key") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(ContentSource.GELBOORU.accountOptionsUrl)
+                                    )
+                                )
+                            }
+                        }
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.auth_open_site))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showGelbooruDialog = false
+                        onSaveGelbooruCredentials(gUserId, gApiKey)
+                    }
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGelbooruDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -677,6 +991,67 @@ private fun SettingsSwitchRow(
             )
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ScrollDirectionSelector(
+    label: String,
+    isVertical: Boolean,
+    onSelectVertical: (Boolean) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val options = listOf(
+            Triple(false, R.string.settings_scroll_horizontal, Icons.Rounded.SwapHoriz),
+            Triple(true, R.string.settings_scroll_vertical, Icons.Rounded.SwapVert)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        ) {
+            options.forEachIndexed { index, (verticalOption, textRes, icon) ->
+                val isSelected = isVertical == verticalOption
+                ToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = { checked ->
+                        if (checked) onSelectVertical(verticalOption)
+                    },
+                    modifier = Modifier.weight(1f),
+                    shapes = if (index == 0) {
+                        ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    } else {
+                        ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    },
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(textRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
 

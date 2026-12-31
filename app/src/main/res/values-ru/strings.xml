@@ -79,6 +79,9 @@
     <string name="msg_share_prepare_error">Не удалось подготовить файл: %1$s</string>
     <string name="msg_blacklist_added">Тег «%1$s» добавлен в чёрный список</string>
     <string name="msg_cache_cleared">Кэш изображений очищен</string>
+    <string name="msg_source_min_one">Должен остаться включённым хотя бы один источник</string>
+    <string name="msg_gelbooru_saved">Ключи Gelbooru сохранены</string>
+    <string name="msg_gelbooru_cleared">Ключи Gelbooru очищены</string>
     <string name="share_post_chooser">Поделиться постом #%1$d</string>
 
     <!-- API & Download Errors -->
@@ -110,6 +113,15 @@
     <string name="auth_submit">Проверить и войти</string>
     <string name="auth_skip">Пропустить пока (только оффлайн / без ключей)</string>
 
+    <!-- Onboarding Screen -->
+    <string name="onboarding_title">Давайте настроим вашу ленту</string>
+    <string name="onboarding_subtitle">Выбери один или несколько источников — большинство работают сразу без входа. Поменять их можно в любой момент в настройках.</string>
+    <string name="onboarding_start">Начать просмотр</string>
+    <string name="onboarding_start_count">Начать просмотр (%1$d)</string>
+    <string name="onboarding_pick_one">Выбери хотя бы один источник</string>
+    <string name="onboarding_have_r34">Уже есть ключи Rule34? Войти</string>
+    <string name="onboarding_keys_note">Нужны API-ключи</string>
+
     <!-- Post Grid Card -->
     <string name="cd_story_post">История #%1$d</string>
     <string name="cd_regular_post">Пост #%1$d</string>
@@ -120,7 +132,7 @@
     <string name="badge_story">История</string>
 
     <!-- Feed Screen -->
-    <string name="feed_search_placeholder">Поиск по тегам Rule34…</string>
+    <string name="feed_search_placeholder">Поиск по тегам</string>
     <string name="cd_search_tags">Поиск по тегам</string>
     <string name="cd_privacy_blur">Быстрое размытие</string>
     <string name="cd_grid_layout">Вид сетки</string>
@@ -218,6 +230,20 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Настройки</string>
+    <string name="settings_sources_section">Источники ленты</string>
+    <string name="settings_sources_desc">Выбери один или несколько источников для общей ленты. Большинство работают без входа.</string>
+    <string name="settings_sources_sfw_label">Обычные (SFW)</string>
+    <string name="settings_sources_nsfw_label">NSFW-источники</string>
+    <string name="settings_sources_no_auth_hint">yande.re, Konachan, Zerochan, Danbooru, waifu.im и Alcy работают без API-ключей. Для Rule34 и Gelbooru нужны User ID и API Key.</string>
+    <string name="settings_gelbooru_api_title">Gelbooru API</string>
+    <string name="settings_gelbooru_api_connected">Ключи настроены</string>
+    <string name="settings_gelbooru_api_needed">Нужны User ID и API Key</string>
+    <string name="settings_gelbooru_api_btn">Настроить</string>
+    <string name="dialog_nsfw_title">Контент 18+</string>
+    <string name="dialog_nsfw_body">Ты включаешь %1$s — источник с контентом для взрослых (NSFW / 18+). Подтверди, что тебе уже есть 18 лет.</string>
+    <string name="dialog_nsfw_confirm">Мне есть 18+</string>
+    <string name="dialog_gelbooru_title">Ключи Gelbooru API</string>
+    <string name="dialog_gelbooru_desc">Gelbooru требует User ID и API Key из Account → Options. Можно вставить всю строку целиком.</string>
     <string name="settings_api_section">Rule34 API аккаунт</string>
     <string name="settings_api_connected">Подключено • User ID: %1$s</string>
     <string name="settings_api_change">Изменить ключи</string>
@@ -248,6 +274,11 @@
     <string name="settings_autoplay_video_sub">Запускать MP4 / WebM автоматически в полноэкранном режиме</string>
     <string name="settings_mute_video_title">Видео без звука по умолчанию</string>
     <string name="settings_mute_video_sub">Удобно для тихого просмотра — звук включается одним тапом</string>
+    <string name="settings_scroll_photos_label">Скролл в fullscreen (Фото)</string>
+    <string name="settings_scroll_video_gif_label">Скролл в fullscreen (Видео / GIF)</string>
+    <string name="settings_scroll_horizontal">Влево-вправо</string>
+    <string name="settings_scroll_vertical">Вверх-вниз</string>
+    <string name="settings_scroll_stories_note">Длинные истории всегда переключаются вбок, чтобы не мешать чтению вниз.</string>
     <string name="settings_slideshow_label">Интервал слайд-шоу</string>
     <string name="settings_seconds_chip">%1$dс</string>
 

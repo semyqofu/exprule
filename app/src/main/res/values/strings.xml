@@ -79,6 +79,9 @@
     <string name="msg_share_prepare_error">Failed to prepare file: %1$s</string>
     <string name="msg_blacklist_added">Tag “%1$s” added to blacklist</string>
     <string name="msg_cache_cleared">Image cache cleared</string>
+    <string name="msg_source_min_one">Keep at least one source enabled</string>
+    <string name="msg_gelbooru_saved">Gelbooru credentials saved</string>
+    <string name="msg_gelbooru_cleared">Gelbooru credentials cleared</string>
     <string name="share_post_chooser">Share post #%1$d</string>
 
     <!-- API & Download Errors -->
@@ -110,6 +113,15 @@
     <string name="auth_submit">Verify &amp; Sign in</string>
     <string name="auth_skip">Skip for now (offline / no keys)</string>
 
+    <!-- Onboarding Screen -->
+    <string name="onboarding_title">Let\'s set up your feed</string>
+    <string name="onboarding_subtitle">Pick one or more sources — most work right away without logging in. You can change them anytime in Settings.</string>
+    <string name="onboarding_start">Start browsing</string>
+    <string name="onboarding_start_count">Start browsing (%1$d)</string>
+    <string name="onboarding_pick_one">Select at least one source</string>
+    <string name="onboarding_have_r34">Have Rule34 keys? Sign in</string>
+    <string name="onboarding_keys_note">Needs API keys</string>
+
     <!-- Post Grid Card -->
     <string name="cd_story_post">Story #%1$d</string>
     <string name="cd_regular_post">Post #%1$d</string>
@@ -120,7 +132,7 @@
     <string name="badge_story">Story</string>
 
     <!-- Feed Screen -->
-    <string name="feed_search_placeholder">Search Rule34 tags…</string>
+    <string name="feed_search_placeholder">Search tags</string>
     <string name="cd_search_tags">Search tags</string>
     <string name="cd_privacy_blur">Quick blur</string>
     <string name="cd_grid_layout">Grid layout</string>
@@ -218,6 +230,20 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_sources_section">Feed Sources</string>
+    <string name="settings_sources_desc">Pick one or several sources to mix into your feed. Most sources work without logging in.</string>
+    <string name="settings_sources_sfw_label">SFW / General</string>
+    <string name="settings_sources_nsfw_label">NSFW sources</string>
+    <string name="settings_sources_no_auth_hint">yande.re, Konachan, Zerochan, Danbooru, waifu.im, and Alcy work without API keys. Rule34 and Gelbooru require your User ID &amp; API Key.</string>
+    <string name="settings_gelbooru_api_title">Gelbooru API</string>
+    <string name="settings_gelbooru_api_connected">Keys configured</string>
+    <string name="settings_gelbooru_api_needed">Requires User ID &amp; API Key</string>
+    <string name="settings_gelbooru_api_btn">Configure</string>
+    <string name="dialog_nsfw_title">18+ Content</string>
+    <string name="dialog_nsfw_body">You are enabling %1$s, which may contain adult (NSFW / 18+) content. Confirm that you are at least 18 years old to continue.</string>
+    <string name="dialog_nsfw_confirm">I am 18+</string>
+    <string name="dialog_gelbooru_title">Gelbooru API Keys</string>
+    <string name="dialog_gelbooru_desc">Gelbooru now requires User ID and API Key from Account → Options. You can paste the full query string too.</string>
     <string name="settings_api_section">Rule34 API Account</string>
     <string name="settings_api_connected">Connected • User ID: %1$s</string>
     <string name="settings_api_change">Change keys</string>
@@ -248,6 +274,11 @@
     <string name="settings_autoplay_video_sub">Start MP4 / WebM automatically in fullscreen</string>
     <string name="settings_mute_video_title">Mute videos by default</string>
     <string name="settings_mute_video_sub">Convenient for quiet viewing — unmute in one tap</string>
+    <string name="settings_scroll_photos_label">Swipe direction (Photos)</string>
+    <string name="settings_scroll_video_gif_label">Swipe direction (Video / GIF)</string>
+    <string name="settings_scroll_horizontal">Horizontal</string>
+    <string name="settings_scroll_vertical">Vertical</string>
+    <string name="settings_scroll_stories_note">Tall stories always switch sideways so vertical scrolling reads smoothly.</string>
     <string name="settings_slideshow_label">Slideshow interval</string>
     <string name="settings_seconds_chip">%1$ds</string>
 

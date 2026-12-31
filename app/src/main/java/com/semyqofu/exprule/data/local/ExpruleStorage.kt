@@ -10,6 +10,7 @@ import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.model.AppSettings
 import com.semyqofu.exprule.data.model.ComicBookmark
+import com.semyqofu.exprule.data.model.ContentSource
 import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.data.model.SavedCollection
 import java.io.File
@@ -61,6 +62,26 @@ class ExpruleStorage(private val context: Context) {
             .apply()
     }
 
+    fun loadGelbooruCredentials(): ApiCredentials {
+        val userId = securePrefs.getString(KEY_GELBOORU_USER_ID, "").orEmpty()
+        val apiKey = securePrefs.getString(KEY_GELBOORU_API_KEY, "").orEmpty()
+        return ApiCredentials(userId = userId, apiKey = apiKey)
+    }
+
+    fun saveGelbooruCredentials(credentials: ApiCredentials) {
+        securePrefs.edit()
+            .putString(KEY_GELBOORU_USER_ID, credentials.userId.trim())
+            .putString(KEY_GELBOORU_API_KEY, credentials.apiKey.trim())
+            .apply()
+    }
+
+    fun clearGelbooruCredentials() {
+        securePrefs.edit()
+            .remove(KEY_GELBOORU_USER_ID)
+            .remove(KEY_GELBOORU_API_KEY)
+            .apply()
+    }
+
     fun loadFavorites(): List<Rule34Post> = readJsonFile(
         favoritesFile,
         object : TypeToken<List<Rule34Post>>() {}.type,
@@ -103,7 +124,13 @@ class ExpruleStorage(private val context: Context) {
 
     fun loadSettings(): AppSettings = runCatching {
         if (!settingsFile.exists()) return AppSettings()
-        gson.fromJson(settingsFile.readText(), AppSettings::class.java) ?: AppSettings()
+        val raw = gson.fromJson(settingsFile.readText(), AppSettings::class.java) ?: return AppSettings()
+        @Suppress("USELESS_ELVIS")
+        val safeSources = (raw.enabledSources ?: emptyList())
+            .filter { ContentSource.fromId(it) != null }
+            .distinct()
+            .ifEmpty { listOf(ContentSource.RULE34.id) }
+        raw.copy(enabledSources = safeSources)
     }.getOrElse { AppSettings() }
 
     fun saveSettings(settings: AppSettings) = writeJsonFile(settingsFile, settings)
@@ -130,5 +157,7 @@ class ExpruleStorage(private val context: Context) {
     companion object {
         private const val KEY_USER_ID = "rule34_user_id"
         private const val KEY_API_KEY = "rule34_api_key"
+        private const val KEY_GELBOORU_USER_ID = "gelbooru_user_id"
+        private const val KEY_GELBOORU_API_KEY = "gelbooru_api_key"
     }
 }
