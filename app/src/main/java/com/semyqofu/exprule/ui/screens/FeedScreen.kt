@@ -59,7 +59,6 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -117,6 +116,23 @@ fun FeedScreen(
     var showSaveCollectionDialog by remember { mutableStateOf(false) }
 
     val columns = (state.settings.gridColumns + adaptiveColumnBoost).coerceIn(2, 5)
+
+    // Scroll back to top whenever category/sort/rating/tags change
+    var pendingScrollToTop by remember { mutableStateOf(false) }
+    LaunchedEffect(state.feedResetToken) {
+        if (state.feedResetToken > 0) {
+            pendingScrollToTop = true
+            staggeredState.scrollToItem(0)
+            uniformState.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(pendingScrollToTop, state.isLoadingFeed, state.posts.isNotEmpty()) {
+        if (pendingScrollToTop && !state.isLoadingFeed && state.posts.isNotEmpty()) {
+            staggeredState.scrollToItem(0)
+            uniformState.scrollToItem(0)
+            pendingScrollToTop = false
+        }
+    }
 
     // Detect near-bottom for infinite pagination
     val shouldLoadMore by remember(state.posts.size, state.settings.staggeredGrid, state.hasMore) {
@@ -428,6 +444,7 @@ fun FeedScreen(
                                     post = post,
                                     isFavorite = post.id in state.favoriteIds,
                                     isDownloaded = post.id in state.downloadedIds,
+                                    hasBookmark = post.id in state.comicBookmarks,
                                     staggered = true,
                                     showBadges = state.settings.showCardBadges,
                                     privacyBlur = state.settings.privacyBlurEnabled,
@@ -474,6 +491,7 @@ fun FeedScreen(
                                     post = post,
                                     isFavorite = post.id in state.favoriteIds,
                                     isDownloaded = post.id in state.downloadedIds,
+                                    hasBookmark = post.id in state.comicBookmarks,
                                     staggered = false,
                                     showBadges = state.settings.showCardBadges,
                                     privacyBlur = state.settings.privacyBlurEnabled,
@@ -517,7 +535,7 @@ fun FeedScreen(
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
-                SmallFloatingActionButton(
+                FloatingActionButton(
                     onClick = {
                         scope.launch {
                             if (state.settings.staggeredGrid) {
@@ -527,15 +545,15 @@ fun FeedScreen(
                             }
                         }
                     },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shape = CircleShape
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(20.dp)
                 ) {
                     Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Наверх")
                 }
             }
 
-            if (state.posts.isNotEmpty()) {
+            if (!state.settings.hideRandomFab && state.posts.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = onLuckyClick,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,

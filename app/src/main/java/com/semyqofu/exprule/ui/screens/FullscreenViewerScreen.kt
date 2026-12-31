@@ -1,7 +1,14 @@
 package com.semyqofu.exprule.ui.screens
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
+import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -23,6 +31,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +41,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -46,8 +58,11 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
@@ -94,12 +109,16 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -109,16 +128,23 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -131,13 +157,23 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import coil.size.Dimension
+import coil.size.Size
+import com.semyqofu.exprule.ExpruleApplication
 import com.semyqofu.exprule.data.model.AppSettings
+import com.semyqofu.exprule.data.model.ComicBookmark
 import com.semyqofu.exprule.data.model.MediaType
 import com.semyqofu.exprule.data.model.Rule34Comment
 import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.data.remote.Rule34ApiClient
 import com.semyqofu.exprule.ui.theme.MdSpacing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.abs
 
 private val ViewerFloatingBarWidth = 320.dp
@@ -153,6 +189,7 @@ fun FullscreenViewerScreen(
     initialIndex: Int,
     favoriteIds: Set<Long>,
     downloadedIds: Set<Long>,
+    comicBookmarks: Map<Long, ComicBookmark>,
     downloadProgress: Map<Long, Float>,
     isPreparingShare: Boolean,
     commentsByPost: Map<Long, List<Rule34Comment>>,
@@ -161,6 +198,8 @@ fun FullscreenViewerScreen(
     onClose: () -> Unit,
     onLoadMore: () -> Unit,
     onToggleFavorite: (Rule34Post) -> Unit,
+    onSaveComicBookmark: (ComicBookmark) -> Unit,
+    onRemoveComicBookmark: (Long) -> Unit,
     onDownload: (Rule34Post) -> Unit,
     onShareMedia: (Rule34Post) -> Unit,
     onLoadComments: (Long) -> Unit,
@@ -183,6 +222,36 @@ fun FullscreenViewerScreen(
     var slideshowActive by remember { mutableStateOf(false) }
     var showInfoSheet by remember { mutableStateOf(false) }
     var selectedTagAction by remember { mutableStateOf<String?>(null) }
+    val comicSnapshots = remember { mutableStateMapOf<Long, ComicBookmark>() }
+
+    // Manage system bars inside the viewer:
+    // - Chrome visible: show system bars with white icons on dark viewer backdrop
+    // - Chrome hidden (immersive fullscreen): hide status & navigation bars
+    // - On exit: restore system bars
+    val view = LocalView.current
+    val activityWindow = (view.context as? Activity)?.window
+    LaunchedEffect(showChrome, activityWindow) {
+        if (activityWindow == null) return@LaunchedEffect
+        val controller = WindowCompat.getInsetsController(activityWindow, view)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (showChrome) {
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = false
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    DisposableEffect(activityWindow) {
+        onDispose {
+            if (activityWindow != null) {
+                WindowCompat.getInsetsController(activityWindow, view).show(
+                    WindowInsetsCompat.Type.systemBars()
+                )
+            }
+        }
+    }
 
     val currentPost = posts.getOrNull(pagerState.currentPage) ?: posts.first()
     val isFav = currentPost.id in favoriteIds
@@ -226,6 +295,14 @@ fun FullscreenViewerScreen(
                     showChrome = showChrome,
                     autoPlay = settings.autoPlayVideo,
                     mutedByDefault = settings.videoMutedByDefault,
+                    onToggleChrome = { showChrome = !showChrome }
+                )
+            } else if (post.isTallComic) {
+                TallComicImagePage(
+                    post = post,
+                    showChrome = showChrome,
+                    bookmark = comicBookmarks[post.id],
+                    onPositionChanged = { snapshot -> comicSnapshots[post.id] = snapshot },
                     onToggleChrome = { showChrome = !showChrome }
                 )
             } else {
@@ -298,8 +375,52 @@ fun FullscreenViewerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)
                     ) {
-                        // Original HD toggle for images
-                        if (currentPost.mediaType == MediaType.IMAGE && currentPost.sampleUrl.isNotBlank()) {
+                        // Original HD toggle for regular images; badge + bookmark toggle for tall comics
+                        if (currentPost.isTallComic) {
+                            val savedBookmark = comicBookmarks[currentPost.id]
+                            val isBookmarked = savedBookmark != null
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Text(
+                                    text = "Лента • HD",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = {
+                                    val snap = comicSnapshots[currentPost.id]
+                                    if (snap == null) {
+                                        onShowMessage("Дождись загрузки истории")
+                                    } else if (savedBookmark != null && abs(savedBookmark.tileIndex - snap.tileIndex) <= 1) {
+                                        onRemoveComicBookmark(currentPost.id)
+                                        onShowMessage("Закладка удалена")
+                                    } else {
+                                        onSaveComicBookmark(snap)
+                                        val verb = if (isBookmarked) "обновлена" else "сохранена"
+                                        onShowMessage("Закладка $verb (${snap.progressPercent}%)")
+                                    }
+                                },
+                                shape = CircleShape,
+                                color = if (isBookmarked) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    Color.Black.copy(alpha = 0.52f)
+                                },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                        contentDescription = if (isBookmarked) "Обновить или удалить закладку" else "Поставить закладку",
+                                        tint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color.White
+                                    )
+                                }
+                            }
+                        } else if (currentPost.mediaType == MediaType.IMAGE && currentPost.sampleUrl.isNotBlank()) {
                             Surface(
                                 onClick = {
                                     forceOriginalHd = !forceOriginalHd
@@ -856,6 +977,707 @@ private fun MetaPill(text: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
+    }
+}
+
+private data class ComicTileSpec(
+    val topPx: Int,
+    val heightPx: Int
+)
+
+private const val MAX_COMIC_RAM_CACHE_BYTES = 500L * 1024L * 1024L // 500 MB hard ceiling
+
+private class ComicRegionSession(
+    private val decoder: BitmapRegionDecoder,
+    private val tilesDir: File,
+    val imageWidth: Int,
+    val imageHeight: Int,
+    val sampleSize: Int,
+    val tiles: List<ComicTileSpec>,
+    val ramCacheBudgetBytes: Long
+) {
+    private val lock = Any()
+    private var recycled = false
+    private val tileCache = object : LruCache<Int, Bitmap>(
+        (ramCacheBudgetBytes / 1024L).toInt().coerceAtLeast(32 * 1024)
+    ) {
+        override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount / 1024
+    }
+
+    val fitsEntireStoryInRam: Boolean
+        get() {
+            val decodedW = (imageWidth / sampleSize).coerceAtLeast(1)
+            val decodedH = (imageHeight / sampleSize).coerceAtLeast(1)
+            return decodedW.toLong() * decodedH.toLong() * 2L <= ramCacheBudgetBytes
+        }
+
+    fun getCachedTile(index: Int): Bitmap? = synchronized(lock) {
+        tileCache.get(index)?.takeUnless { it.isRecycled }
+    }
+
+    fun decodeTile(index: Int): Bitmap? {
+        val spec = tiles.getOrNull(index) ?: return null
+        getCachedTile(index)?.let { return it }
+
+        // Fast path: load previously sliced JPEG tile from disk (~3-5 ms even for 65000px PNGs)
+        val diskTile = File(tilesDir, "t_${index}.jpg")
+        if (diskTile.exists() && diskTile.length() > 0L) {
+            val fastBmp = try {
+                BitmapFactory.decodeFile(
+                    diskTile.absolutePath,
+                    BitmapFactory.Options().apply {
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                )
+            } catch (_: OutOfMemoryError) {
+                synchronized(lock) { tileCache.trimToSize(tileCache.maxSize() / 2) }
+                null
+            } catch (_: Throwable) {
+                null
+            }
+            if (fastBmp != null) {
+                synchronized(lock) {
+                    if (recycled) return null
+                    tileCache.put(index, fastBmp)
+                }
+                return fastBmp
+            }
+        }
+
+        val rect = Rect(0, spec.topPx, imageWidth, (spec.topPx + spec.heightPx).coerceAtMost(imageHeight))
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
+
+        val decoded = synchronized(lock) {
+            if (recycled) return@synchronized null
+            tileCache.get(index)?.takeUnless { it.isRecycled }?.let { return@synchronized it }
+            try {
+                decoder.decodeRegion(rect, options)?.also { bmp ->
+                    tileCache.put(index, bmp)
+                }
+            } catch (_: OutOfMemoryError) {
+                tileCache.trimToSize(tileCache.maxSize() / 2)
+                null
+            } catch (_: Throwable) {
+                null
+            }
+        } ?: return null
+
+        // Persist decoded tile to disk cache so future reopens are instant
+        runCatching {
+            if (!tilesDir.exists()) tilesDir.mkdirs()
+            val tmp = File(tilesDir, "t_${index}.tmp")
+            FileOutputStream(tmp).use { out ->
+                decoded.compress(Bitmap.CompressFormat.JPEG, 92, out)
+            }
+            if (!tmp.renameTo(diskTile)) {
+                tmp.copyTo(diskTile, overwrite = true)
+                tmp.delete()
+            }
+        }
+
+        return decoded
+    }
+
+    fun release() {
+        synchronized(lock) {
+            if (!recycled) {
+                recycled = true
+                tileCache.evictAll()
+                runCatching { decoder.recycle() }
+            }
+        }
+    }
+}
+
+private sealed interface ComicLoadState {
+    data class Downloading(val progress: Float?) : ComicLoadState
+    data class Ready(val session: ComicRegionSession) : ComicLoadState
+    data object FallbackFullWidth : ComicLoadState
+    data class Error(val message: String) : ComicLoadState
+}
+
+/**
+ * Full-width tiled vertical reader for ultra-tall story/comic strips
+ * (e.g. 1450x15900 or 1450x65000) using BitmapRegionDecoder + RGB_565 +
+ * per-tile disk cache + prioritized prefetch queue + bookmarks.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TallComicImagePage(
+    post: Rule34Post,
+    showChrome: Boolean,
+    bookmark: ComicBookmark?,
+    onPositionChanged: (ComicBookmark) -> Unit,
+    onToggleChrome: () -> Unit
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
+        .coerceAtLeast(720)
+
+    var loadState by remember(post.id) { mutableStateOf<ComicLoadState>(ComicLoadState.Downloading(null)) }
+    var retryKey by remember(post.id) { mutableLongStateOf(0L) }
+    var scale by remember(post.id) { mutableFloatStateOf(1f) }
+    var offset by remember(post.id) { mutableStateOf(Offset.Zero) }
+    var jumpBannerDismissed by remember(post.id) { mutableStateOf(false) }
+
+    val listState = rememberLazyListState()
+    val animatedScale by animateFloatAsState(
+        targetValue = scale,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "comicZoomScale"
+    )
+
+    val currentSession = (loadState as? ComicLoadState.Ready)?.session
+    DisposableEffect(currentSession) {
+        onDispose {
+            currentSession?.release()
+        }
+    }
+
+    LaunchedEffect(post.id, retryKey, screenWidthPx) {
+        loadState = ComicLoadState.Downloading(null)
+        val url = post.fileUrl.ifBlank { post.sampleUrl.ifBlank { post.previewUrl } }
+        if (url.isBlank()) {
+            loadState = ComicLoadState.Error("Нет ссылки на изображение")
+            return@LaunchedEffect
+        }
+
+        val okHttp = (context.applicationContext as ExpruleApplication).sharedOkHttpClient
+        val comicsDir = File(context.cacheDir, "viewer_comics").apply { mkdirs() }
+        val localFile = File(comicsDir, "comic_${post.id}.${post.fileExtension}")
+        val tilesDir = File(comicsDir, "tiles_${post.id}")
+
+        val downloadResult = withContext(Dispatchers.IO) {
+            runCatching {
+                trimComicCache(comicsDir, maxBytes = 250L * 1024L * 1024L, keepFile = localFile)
+                if (!localFile.exists() || localFile.length() == 0L) {
+                    val tempFile = File(comicsDir, "${localFile.name}.tmp")
+                    val req = Request.Builder().url(url).get().build()
+                    okHttp.newCall(req).execute().use { response ->
+                        if (!response.isSuccessful) error("HTTP ${response.code}")
+                        val body = response.body
+                        val total = body.contentLength()
+                        var written = 0L
+                        var lastReported = -1
+                        FileOutputStream(tempFile).use { out ->
+                            val buf = ByteArray(16 * 1024)
+                            body.byteStream().use { input ->
+                                var read: Int
+                                while (input.read(buf).also { read = it } != -1) {
+                                    out.write(buf, 0, read)
+                                    written += read
+                                    if (total > 0L) {
+                                        val pct = ((written * 100L) / total).toInt().coerceIn(0, 100)
+                                        if (pct != lastReported && (pct % 3 == 0 || pct == 100)) {
+                                            lastReported = pct
+                                            val frac = written.toFloat() / total.toFloat()
+                                            withContext(Dispatchers.Main) {
+                                                loadState = ComicLoadState.Downloading(frac)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            out.flush()
+                        }
+                    }
+                    if (localFile.exists()) localFile.delete()
+                    if (!tempFile.renameTo(localFile)) {
+                        tempFile.copyTo(localFile, overwrite = true)
+                        tempFile.delete()
+                    }
+                    // New file downloaded — clear any stale tiles
+                    tilesDir.deleteRecursively()
+                }
+                localFile
+            }
+        }
+
+        val file = downloadResult.getOrElse {
+            loadState = ComicLoadState.FallbackFullWidth
+            return@LaunchedEffect
+        }
+
+        val session = withContext(Dispatchers.IO) {
+            runCatching {
+                val decoder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    BitmapRegionDecoder.newInstance(file.absolutePath)
+                } else {
+                    @Suppress("DEPRECATION")
+                    BitmapRegionDecoder.newInstance(file.absolutePath, false)
+                }
+
+                val imgW = decoder.width
+                val imgH = decoder.height
+                if (imgW <= 0 || imgH <= 0) {
+                    decoder.recycle()
+                    return@runCatching null
+                }
+
+                // Keep decoded tile width matched to screen width for sharp text & fast decode
+                val targetDecodeWidth = screenWidthPx.coerceAtLeast(1080)
+                var sampleSize = 1
+                while (imgW / (sampleSize * 2) >= targetDecodeWidth) {
+                    sampleSize *= 2
+                }
+
+                // Smaller tiles decode much faster and avoid long black pauses while scrolling
+                val tileHeightSrc = (imgW * 0.8f).toInt().coerceIn(640, 1200)
+                val tiles = buildList {
+                    var y = 0
+                    while (y < imgH) {
+                        val h = minOf(tileHeightSrc, imgH - y)
+                        add(ComicTileSpec(topPx = y, heightPx = h))
+                        y += h
+                    }
+                }
+                // Size RAM cache to fit the entire story in memory, capped at 500 MB
+                val decodedW = (imgW / sampleSize).coerceAtLeast(1)
+                val decodedH = (imgH / sampleSize).coerceAtLeast(1)
+                val estimatedFullBytes = decodedW.toLong() * decodedH.toLong() * 2L
+                val cacheBudgetBytes = (estimatedFullBytes + 4L * 1024L * 1024L)
+                    .coerceIn(32L * 1024L * 1024L, MAX_COMIC_RAM_CACHE_BYTES)
+
+                val created = ComicRegionSession(
+                    decoder = decoder,
+                    tilesDir = tilesDir,
+                    imageWidth = imgW,
+                    imageHeight = imgH,
+                    sampleSize = sampleSize,
+                    tiles = tiles,
+                    ramCacheBudgetBytes = cacheBudgetBytes
+                )
+                // Immediately warm the first two visible tiles so frame 0 renders right away
+                created.decodeTile(0)
+                if (tiles.size > 1) created.decodeTile(1)
+                created
+            }.getOrNull()
+        }
+
+        loadState = if (session != null) {
+            ComicLoadState.Ready(session)
+        } else {
+            ComicLoadState.FallbackFullWidth
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(post.id) {
+                detectTapGestures(
+                    onTap = { onToggleChrome() },
+                    onDoubleTap = {
+                        if (scale > 1.15f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                        } else {
+                            scale = 2.2f
+                        }
+                    }
+                )
+            }
+            .pointerInput(post.id) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val pointerCount = event.changes.count { it.pressed }
+                        if (pointerCount >= 2 || scale > 1.02f) {
+                            val zoomChange = event.calculateZoom()
+                            val panChange = event.calculatePan()
+                            val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                            if (pointerCount >= 2 || (scale > 1.02f && abs(panChange.x) + abs(panChange.y) > 0f)) {
+                                val nextScale = (scale * zoomChange).coerceIn(1f, 4f)
+                                scale = nextScale
+                                if (nextScale <= 1.02f) {
+                                    offset = Offset.Zero
+                                } else {
+                                    val maxX = (size.width * (nextScale - 1f)) / 2f
+                                    val maxY = (size.height * (nextScale - 1f)) / 2f
+                                    offset = Offset(
+                                        x = (offset.x + panChange.x).coerceIn(-maxX, maxX),
+                                        y = (offset.y + panChange.y).coerceIn(-maxY, maxY)
+                                    )
+                                }
+                                if (pointerCount >= 2 || centroidSize > 0f || scale > 1.02f) {
+                                    event.changes.forEach { change ->
+                                        if (change.positionChanged()) change.consume()
+                                    }
+                                }
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+    ) {
+        when (val s = loadState) {
+            is ComicLoadState.Downloading -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)
+                ) {
+                    if (s.progress != null) {
+                        CircularProgressIndicator(
+                            progress = { s.progress },
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(
+                            text = "Открываем историю… ${(s.progress * 100).toInt()}%",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                    } else {
+                        ContainedLoadingIndicator()
+                        Text(
+                            text = "Загружаем оригинал (${post.width}×${post.height})…",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
+
+            is ComicLoadState.Ready -> {
+                val session = s.session
+                val tileBitmaps = remember(session) {
+                    mutableStateMapOf<Int, Bitmap>().apply {
+                        session.getCachedTile(0)?.let { put(0, it) }
+                        session.getCachedTile(1)?.let { put(1, it) }
+                    }
+                }
+
+                // Track current visible tile indices cleanly
+                var visibleIndices by remember(session) { mutableStateOf(listOf(0, 1).filter { it < session.tiles.size }) }
+                LaunchedEffect(listState, session) {
+                    snapshotFlow {
+                        listState.layoutInfo.visibleItemsInfo.map { it.index }
+                    }.collect { indices ->
+                        if (indices.isNotEmpty()) {
+                            visibleIndices = indices
+                        }
+                    }
+                }
+
+                // Single prioritized decode + full-story prefetch worker:
+                // 1. Currently visible tiles first (closest to viewport center)
+                // 2. Forward tiles all the way to end (if full story fits in <= 500 MB budget)
+                // 3. Earlier tiles back to top so jumping anywhere in the story is instantaneous
+                LaunchedEffect(session) {
+                    val fullPreload = session.fitsEntireStoryInRam
+                    while (true) {
+                        val visible = visibleIndices
+                        val firstVis = visible.firstOrNull() ?: 0
+                        val lastVis = visible.lastOrNull() ?: firstVis
+                        val center = (firstVis + lastVis) / 2
+
+                        val priority = buildList {
+                            addAll(visible.sortedBy { abs(it - center) })
+                            if (fullPreload) {
+                                for (idx in (lastVis + 1)..session.tiles.lastIndex) {
+                                    add(idx)
+                                }
+                                for (idx in (firstVis - 1) downTo 0) {
+                                    add(idx)
+                                }
+                            } else {
+                                for (d in 1..10) {
+                                    val next = lastVis + d
+                                    if (next in session.tiles.indices) add(next)
+                                }
+                                for (d in 1..4) {
+                                    val prev = firstVis - d
+                                    if (prev in session.tiles.indices) add(prev)
+                                }
+                            }
+                        }
+
+                        var nextToDecode: Int? = null
+                        for (idx in priority) {
+                            if (tileBitmaps[idx] == null) {
+                                val cached = session.getCachedTile(idx)
+                                if (cached != null) {
+                                    tileBitmaps[idx] = cached
+                                } else if (nextToDecode == null) {
+                                    nextToDecode = idx
+                                }
+                            }
+                        }
+
+                        // Only drop Compose references when the story exceeds the 500 MB RAM budget
+                        if (!fullPreload) {
+                            val keepMin = firstVis - 10
+                            val keepMax = lastVis + 16
+                            val staleKeys = tileBitmaps.keys.filter { it < keepMin || it > keepMax }
+                            staleKeys.forEach { tileBitmaps.remove(it) }
+                        }
+
+                        if (nextToDecode != null) {
+                            val targetIdx = nextToDecode
+                            val bmp = withContext(Dispatchers.IO) {
+                                session.decodeTile(targetIdx)
+                            }
+                            if (bmp != null && !bmp.isRecycled) {
+                                tileBitmaps[targetIdx] = bmp
+                            }
+                        } else {
+                            delay(120)
+                        }
+                    }
+                }
+
+                val progressPercent by remember(session) {
+                    derivedStateOf {
+                        val lastIdx = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        if (session.tiles.isEmpty()) 0 else (((lastIdx + 1) * 100) / session.tiles.size).coerceIn(0, 100)
+                    }
+                }
+
+                // Report current reading snapshot up to top-bar Bookmark button
+                LaunchedEffect(listState, session, progressPercent) {
+                    snapshotFlow {
+                        Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, progressPercent)
+                    }.collect { (tileIdx, scrollOff, pct) ->
+                        onPositionChanged(
+                            ComicBookmark(
+                                postId = post.id,
+                                tileIndex = tileIdx,
+                                scrollOffsetPx = scrollOff,
+                                progressPercent = pct,
+                                totalTiles = session.tiles.size
+                            )
+                        )
+                    }
+                }
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = animatedScale
+                            scaleY = animatedScale
+                            translationX = offset.x
+                            translationY = offset.y
+                        }
+                ) {
+                    itemsIndexed(
+                        items = session.tiles,
+                        key = { index, _ -> "${post.id}_tile_$index" }
+                    ) { index, spec ->
+                        val bmp = tileBitmaps[index] ?: session.getCachedTile(index)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(session.imageWidth.toFloat() / spec.heightPx.toFloat())
+                                .background(Color(0xFF101010)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (bmp != null && !bmp.isRecycled) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = "Фрагмент ${index + 1} поста #${post.id}",
+                                    contentScale = ContentScale.FillWidth,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = Color.White.copy(alpha = 0.25f),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Subtle reading progress pill when chrome is visible
+                AnimatedVisibility(
+                    visible = showChrome && session.tiles.size > 1,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 66.dp, end = MdSpacing.sm)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.62f)
+                    ) {
+                        Text(
+                            text = "$progressPercent%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                // Jump-to-bookmark floating pill when a bookmark exists far from current scroll position
+                val showJumpToBookmark = bookmark != null &&
+                    !jumpBannerDismissed &&
+                    bookmark.tileIndex in session.tiles.indices &&
+                    abs(listState.firstVisibleItemIndex - bookmark.tileIndex) > 1
+
+                AnimatedVisibility(
+                    visible = showJumpToBookmark && showChrome,
+                    enter = fadeIn() + slideInVertically { it / 2 },
+                    exit = fadeOut() + slideOutVertically { it / 2 },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 86.dp)
+                ) {
+                    if (bookmark != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.96f),
+                            shadowElevation = 6.dp
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
+                            ) {
+                                Surface(
+                                    onClick = {
+                                        jumpBannerDismissed = true
+                                        scope.launch {
+                                            listState.scrollToItem(
+                                                bookmark.tileIndex.coerceIn(0, session.tiles.lastIndex),
+                                                bookmark.scrollOffsetPx.coerceAtLeast(0)
+                                            )
+                                        }
+                                    },
+                                    shape = CircleShape,
+                                    color = Color.Transparent
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = MdSpacing.sm, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Bookmark,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "К закладке • ${bookmark.progressPercent}%",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { jumpBannerDismissed = true },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = "Скрыть",
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            ComicLoadState.FallbackFullWidth -> {
+                val url = post.fileUrl.ifBlank { post.sampleUrl.ifBlank { post.previewUrl } }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .graphicsLayer {
+                            scaleX = animatedScale
+                            scaleY = animatedScale
+                            translationX = offset.x
+                            translationY = offset.y
+                        }
+                ) {
+                    SubcomposeAsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(url)
+                            .size(Size(screenWidthPx, Dimension.Undefined))
+                            .crossfade(200)
+                            .build(),
+                        contentDescription = "Пост #${post.id}",
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxWidth(),
+                        loading = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(420.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ContainedLoadingIndicator()
+                            }
+                        },
+                        error = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(420.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("Не удалось загрузить изображение", color = Color.White.copy(alpha = 0.75f))
+                            }
+                        }
+                    )
+                }
+            }
+
+            is ComicLoadState.Error -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)
+                ) {
+                    Icon(
+                        Icons.Rounded.BrokenImage,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(s.message, color = Color.White.copy(alpha = 0.8f))
+                    FilledTonalButton(
+                        onClick = { retryKey++ },
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Повторить")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun trimComicCache(dir: File, maxBytes: Long, keepFile: File) {
+    val entries = dir.listFiles()?.filter { it.absolutePath != keepFile.absolutePath && it.name != "tiles_${keepFile.nameWithoutExtension.removePrefix("comic_")}" } ?: return
+    var total = entries.sumOf { f -> if (f.isFile) f.length() else f.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+    if (total <= maxBytes) return
+    entries.sortedBy { it.lastModified() }.forEach { f ->
+        if (total <= maxBytes / 2) return
+        val len = if (f.isFile) f.length() else f.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        val deleted = if (f.isFile) f.delete() else f.deleteRecursively()
+        if (deleted) total -= len
     }
 }
 

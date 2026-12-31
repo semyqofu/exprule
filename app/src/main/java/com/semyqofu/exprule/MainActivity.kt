@@ -100,7 +100,8 @@ class MainActivity : ComponentActivity() {
                 themeMode = state.settings.themeMode,
                 dynamicColor = state.settings.dynamicColor,
                 palette = state.settings.palette,
-                amoledDark = state.settings.amoledDark
+                amoledDark = state.settings.amoledDark,
+                forceDarkSystemBars = state.viewerSession != null
             ) {
                 ExpruleAppRoot(
                     state = state,
@@ -318,6 +319,7 @@ private fun ExpruleAppRoot(
                         initialIndex = viewerSession.initialIndex,
                         favoriteIds = state.favoriteIds,
                         downloadedIds = state.downloadedIds,
+                        comicBookmarks = state.comicBookmarks,
                         downloadProgress = state.downloadProgress,
                         isPreparingShare = state.isPreparingShare,
                         commentsByPost = state.commentsByPost,
@@ -330,6 +332,8 @@ private fun ExpruleAppRoot(
                             }
                         },
                         onToggleFavorite = { viewModel.toggleFavorite(it) },
+                        onSaveComicBookmark = { viewModel.saveComicBookmark(it) },
+                        onRemoveComicBookmark = { viewModel.removeComicBookmark(it) },
                         onDownload = { viewModel.downloadPost(it) },
                         onShareMedia = { viewModel.sharePostMedia(it) },
                         onLoadComments = { viewModel.loadCommentsForPost(it) },

@@ -8,6 +8,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.model.AppSettings
+import com.semyqofu.exprule.data.model.ComicBookmark
 import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.data.model.SavedCollection
 import java.io.File
@@ -36,6 +37,7 @@ class ExpruleStorage(private val context: Context) {
     private val collectionsFile get() = File(context.filesDir, "collections.json")
     private val historyFile get() = File(context.filesDir, "search_history.json")
     private val downloadedFile get() = File(context.filesDir, "downloaded_ids.json")
+    private val bookmarksFile get() = File(context.filesDir, "comic_bookmarks.json")
     private val settingsFile get() = File(context.filesDir, "settings.json")
 
     fun loadCredentials(): ApiCredentials {
@@ -89,6 +91,14 @@ class ExpruleStorage(private val context: Context) {
     )
 
     fun saveDownloadedIds(ids: Set<Long>) = writeJsonFile(downloadedFile, ids)
+
+    fun loadComicBookmarks(): Map<Long, ComicBookmark> = readJsonFile(
+        bookmarksFile,
+        object : TypeToken<Map<Long, ComicBookmark>>() {}.type,
+        emptyMap()
+    )
+
+    fun saveComicBookmarks(bookmarks: Map<Long, ComicBookmark>) = writeJsonFile(bookmarksFile, bookmarks)
 
     fun loadSettings(): AppSettings = runCatching {
         if (!settingsFile.exists()) return AppSettings()

@@ -54,4 +54,36 @@ class Rule34ApiParserTest {
         assertEquals(MediaType.GIF, gifPost.mediaType)
         assertEquals(gifPost.fileUrl, gifPost.viewerImageUrl(preferOriginal = false))
     }
+
+    @Test
+    fun detectsUltraTallComicStrips() {
+        val story1 = Rule34Post(
+            id = 10,
+            fileUrl = "https://cdn.rule34.xxx/images/10/story.png",
+            width = 1450,
+            height = 15900
+        )
+        val story2 = Rule34Post(
+            id = 11,
+            fileUrl = "https://cdn.rule34.xxx/images/11/mega.jpg",
+            width = 1450,
+            height = 65000
+        )
+        val normalPortrait = Rule34Post(
+            id = 12,
+            fileUrl = "https://cdn.rule34.xxx/images/12/art.jpg",
+            width = 1080,
+            height = 1920
+        )
+        val tallGif = Rule34Post(
+            id = 13,
+            fileUrl = "https://cdn.rule34.xxx/images/13/anim.gif",
+            width = 500,
+            height = 2500
+        )
+        assertEquals(true, story1.isTallComic)
+        assertEquals(true, story2.isTallComic)
+        assertEquals(false, normalPortrait.isTallComic)
+        assertEquals(false, tallGif.isTallComic)
+    }
 }

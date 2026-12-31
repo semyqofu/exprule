@@ -48,6 +48,10 @@ data class Rule34Post(
             else -> MediaType.IMAGE
         }
 
+    val isTallComic: Boolean
+        get() = mediaType == MediaType.IMAGE && width > 0 && height > 0 &&
+            (height.toFloat() / width.toFloat()) >= 2.6f
+
     val aspectRatio: Float
         get() = if (width > 0 && height > 0) {
             (width.toFloat() / height.toFloat()).coerceIn(0.45f, 2.2f)
@@ -121,6 +125,7 @@ enum class RatingFilter(val label: String, val tagToken: String) {
 enum class MediaFilter(val label: String, val tagToken: String) {
     ALL("Всё", ""),
     IMAGES("Картинки", "-video -animated"),
+    STORIES("Истории", "comic height:>2500 -video -animated"),
     ANIMATED("GIF / Аним.", "animated"),
     VIDEO("Видео", "video")
 }
@@ -131,6 +136,16 @@ data class SavedCollection(
     val name: String,
     val tags: String,
     val createdAt: Long = System.currentTimeMillis()
+)
+
+@Immutable
+data class ComicBookmark(
+    val postId: Long,
+    val tileIndex: Int,
+    val scrollOffsetPx: Int,
+    val progressPercent: Int,
+    val totalTiles: Int,
+    val updatedAt: Long = System.currentTimeMillis()
 )
 
 @Immutable
@@ -145,6 +160,7 @@ data class AppSettings(
     val autoPlayVideo: Boolean = true,
     val videoMutedByDefault: Boolean = false,
     val showCardBadges: Boolean = true,
+    val hideRandomFab: Boolean = false,
     val privacyBlurEnabled: Boolean = false,
     val flagSecureEnabled: Boolean = false,
     val slideshowIntervalSeconds: Int = 4,

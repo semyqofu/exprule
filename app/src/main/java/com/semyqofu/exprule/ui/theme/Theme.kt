@@ -32,6 +32,7 @@ fun ExpruleTheme(
     dynamicColor: Boolean = true,
     palette: ThemePalette = ThemePalette.COOKIE_MINT,
     amoledDark: Boolean = false,
+    forceDarkSystemBars: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -56,8 +57,9 @@ fun ExpruleTheme(
             val window = (view.context as? Activity)?.window
             if (window != null) {
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
+                    val useDarkIcons = !darkTheme && !forceDarkSystemBars
+                    isAppearanceLightStatusBars = useDarkIcons
+                    isAppearanceLightNavigationBars = useDarkIcons
                 }
             }
         }

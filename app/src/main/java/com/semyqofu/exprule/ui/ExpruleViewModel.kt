@@ -11,6 +11,7 @@ import com.semyqofu.exprule.data.download.MediaDownloader
 import com.semyqofu.exprule.data.local.ExpruleStorage
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.model.AppSettings
+import com.semyqofu.exprule.data.model.ComicBookmark
 import com.semyqofu.exprule.data.model.FeedSort
 import com.semyqofu.exprule.data.model.MediaFilter
 import com.semyqofu.exprule.data.model.RatingFilter
@@ -68,6 +69,7 @@ data class ExpruleUiState(
     // Feed state
     val posts: List<Rule34Post> = emptyList(),
     val currentPage: Int = 0,
+    val feedResetToken: Int = 0,
     val isLoadingFeed: Boolean = false,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -93,6 +95,7 @@ data class ExpruleUiState(
     val favoriteIds: Set<Long> = emptySet(),
     val favoritesQuery: String = "",
     val favoritesSortByScore: Boolean = false,
+    val comicBookmarks: Map<Long, ComicBookmark> = emptyMap(),
 
     // Viewer
     val viewerSession: ViewerSession? = null,
@@ -146,6 +149,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         val collections = storage.loadCollections()
         val history = storage.loadSearchHistory()
         val downloaded = storage.loadDownloadedIds()
+        val bookmarks = storage.loadComicBookmarks()
         val settings = storage.loadSettings()
 
         _uiState.update {
@@ -157,6 +161,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                 collections = collections,
                 searchHistory = history,
                 downloadedIds = downloaded,
+                comicBookmarks = bookmarks,
                 settings = settings
             )
         }
@@ -271,8 +276,12 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
 
         feedJob = viewModelScope.launch {
             _uiState.update {
+                val isFilterReset = reset && !isPullRefresh
                 it.copy(
-                    isLoadingFeed = reset && !isPullRefresh,
+                    posts = if (isFilterReset) emptyList() else it.posts,
+                    currentPage = if (isFilterReset) 0 else it.currentPage,
+                    feedResetToken = if (isFilterReset) it.feedResetToken + 1 else it.feedResetToken,
+                    isLoadingFeed = isFilterReset,
                     isRefreshing = isPullRefresh,
                     isLoadingMore = !reset,
                     feedError = null,
@@ -513,6 +522,21 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(favoritesSortByScore = !it.favoritesSortByScore) }
     }
 
+    // --- Comic Reader Bookmarks ---
+
+    fun saveComicBookmark(bookmark: ComicBookmark) {
+        val updated = _uiState.value.comicBookmarks + (bookmark.postId to bookmark)
+        storage.saveComicBookmarks(updated)
+        _uiState.update { it.copy(comicBookmarks = updated) }
+    }
+
+    fun removeComicBookmark(postId: Long) {
+        if (!_uiState.value.comicBookmarks.containsKey(postId)) return
+        val updated = _uiState.value.comicBookmarks - postId
+        storage.saveComicBookmarks(updated)
+        _uiState.update { it.copy(comicBookmarks = updated) }
+    }
+
     // --- Fullscreen Viewer ---
 
     fun openViewer(source: ViewerSource, index: Int) {
@@ -632,7 +656,8 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             val imageCache = File(app.cacheDir, "image_cache")
             val sharedCache = File(app.cacheDir, "shared")
-            val size = folderSize(imageCache) + folderSize(sharedCache)
+            val comicsCache = File(app.cacheDir, "viewer_comics")
+            val size = folderSize(imageCache) + folderSize(sharedCache) + folderSize(comicsCache)
             _uiState.update { it.copy(cacheSizeBytes = size) }
         }
     }
@@ -646,6 +671,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                     loader.diskCache?.clear()
                 }
                 File(app.cacheDir, "shared").deleteRecursively()
+                File(app.cacheDir, "viewer_comics").deleteRecursively()
             }
             refreshCacheSize()
             _events.tryEmit(UiEvent.Snackbar("Кэш изображений очищен"))
