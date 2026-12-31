@@ -6,6 +6,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.model.AppSettings
 import com.semyqofu.exprule.data.model.ComicBookmark
@@ -120,10 +121,10 @@ class ExpruleStorage(private val context: Context) {
     }
 
     private fun defaultCollections(): List<SavedCollection> = listOf(
-        SavedCollection("preset_highres", "High-Res Шедевры", "highres score:>100"),
-        SavedCollection("preset_animated", "Анимации и GIF", "animated score:>50"),
-        SavedCollection("preset_safe", "Безопасная лента", "rating:safe score:>50"),
-        SavedCollection("preset_video", "Видео-клипы", "video sound")
+        SavedCollection("preset_highres", context.getString(R.string.preset_highres), "highres score:>100"),
+        SavedCollection("preset_animated", context.getString(R.string.preset_animated), "animated score:>50"),
+        SavedCollection("preset_safe", context.getString(R.string.preset_safe), "rating:safe score:>50"),
+        SavedCollection("preset_video", context.getString(R.string.preset_video), "video sound")
     )
 
     companion object {

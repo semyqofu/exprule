@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -149,6 +150,7 @@ fun ExpressiveFloatingNavBar(
                         modifier = Modifier.padding(horizontal = horizontalPadding),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val tabTitle = stringResource(item.tab.labelRes)
                         Box(contentAlignment = Alignment.Center) {
                             val iconVector = if (isSelected) item.selectedIcon else item.unselectedIcon
                             if (item.tab == AppTab.FAVORITES && favoritesCount > 0) {
@@ -167,7 +169,7 @@ fun ExpressiveFloatingNavBar(
                                 ) {
                                     Icon(
                                         imageVector = iconVector,
-                                        contentDescription = item.tab.title,
+                                        contentDescription = tabTitle,
                                         tint = contentColor,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -175,7 +177,7 @@ fun ExpressiveFloatingNavBar(
                             } else {
                                 Icon(
                                     imageVector = iconVector,
-                                    contentDescription = item.tab.title,
+                                    contentDescription = tabTitle,
                                     tint = contentColor,
                                     modifier = Modifier.size(24.dp)
                                 )
@@ -206,7 +208,7 @@ fun ExpressiveFloatingNavBar(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Spacer(Modifier.width(MdSpacing.xs))
                                 Text(
-                                    text = item.tab.title,
+                                    text = tabTitle,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = contentColor,
                                     maxLines = 1,

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
@@ -66,9 +67,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.semyqofu.exprule.BuildConfig
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.AppSettings
 import com.semyqofu.exprule.ui.ExpruleUiState
 import com.semyqofu.exprule.ui.components.ExpruleMascotLogo
@@ -82,6 +85,8 @@ private val BlacklistPresets = listOf("ai_generated", "webm", "3d", "furry", "co
 @Composable
 fun SettingsScreen(
     state: ExpruleUiState,
+    currentLanguageTag: String,
+    onChangeLanguage: (String) -> Unit,
     onOpenAuth: () -> Unit,
     onLogout: () -> Unit,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
@@ -108,7 +113,7 @@ fun SettingsScreen(
         ) {
             item {
                 Text(
-                    text = "Настройки",
+                    text = stringResource(R.string.settings_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -117,7 +122,7 @@ fun SettingsScreen(
             // 1. API Account Card
             item {
                 SettingsGroupCard(
-                    title = "Rule34 API аккаунт",
+                    title = stringResource(R.string.settings_api_section),
                     icon = { Icon(Icons.Rounded.Key, contentDescription = null) }
                 ) {
                     if (state.credentials.isConfigured) {
@@ -134,7 +139,7 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "Подключено • User ID: ${state.credentials.userId}",
+                                    text = stringResource(R.string.settings_api_connected, state.credentials.userId),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -154,7 +159,7 @@ fun SettingsScreen(
                                 shape = CircleShape,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Изменить ключи")
+                                Text(stringResource(R.string.settings_api_change))
                             }
                             OutlinedButton(
                                 onClick = onLogout,
@@ -162,12 +167,12 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Выйти")
+                                Text(stringResource(R.string.settings_api_logout))
                             }
                         }
                     } else {
                         Text(
-                            text = "API ключи не настроены. Войди через User ID и API Key для полной работы ленты и комментариев.",
+                            text = stringResource(R.string.settings_api_not_set),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -178,7 +183,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(MdSpacing.xs))
-                            Text("Войти по API")
+                            Text(stringResource(R.string.settings_api_signin))
                         }
                     }
                 }
@@ -187,24 +192,24 @@ fun SettingsScreen(
             // 2. Material 3 Expressive Appearance
             item {
                 SettingsGroupCard(
-                    title = "Оформление Material 3 Expressive",
+                    title = stringResource(R.string.settings_appearance_section),
                     icon = { Icon(Icons.Rounded.Palette, contentDescription = null) }
                 ) {
                     Text(
-                        text = "Тема приложения",
+                        text = stringResource(R.string.settings_theme_label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val themeModes = listOf(
-                        Triple(ThemeMode.LIGHT, "Светлая", Icons.Rounded.LightMode),
-                        Triple(ThemeMode.DARK, "Тёмная", Icons.Rounded.DarkMode),
-                        Triple(ThemeMode.SYSTEM, "Система", Icons.Rounded.BrightnessAuto)
+                        Triple(ThemeMode.LIGHT, R.string.theme_light, Icons.Rounded.LightMode),
+                        Triple(ThemeMode.DARK, R.string.theme_dark, Icons.Rounded.DarkMode),
+                        Triple(ThemeMode.SYSTEM, R.string.theme_system, Icons.Rounded.BrightnessAuto)
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                     ) {
-                        themeModes.forEachIndexed { index, (mode, label, icon) ->
+                        themeModes.forEachIndexed { index, (mode, labelRes, icon) ->
                             val isSelected = settings.themeMode == mode
                             ToggleButton(
                                 checked = isSelected,
@@ -234,7 +239,67 @@ fun SettingsScreen(
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 Text(
-                                    text = label,
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
+                    // Per-app Language Selector (Android 7–16 via AppCompatDelegate)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MdSpacing.xxs)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.language_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    val langOptions = listOf(
+                        "" to R.string.language_system,
+                        "en" to R.string.language_en,
+                        "ru" to R.string.language_ru
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+                    ) {
+                        langOptions.forEachIndexed { index, (tag, labelRes) ->
+                            val isSelected = if (tag.isEmpty()) currentLanguageTag.isEmpty() else currentLanguageTag.equals(tag, ignoreCase = true)
+                            ToggleButton(
+                                checked = isSelected,
+                                onCheckedChange = { checked ->
+                                    if (checked) {
+                                        onChangeLanguage(tag)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                                shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    langOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                },
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(labelRes),
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     softWrap = false,
@@ -246,8 +311,8 @@ fun SettingsScreen(
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         SettingsSwitchRow(
-                            title = "Material You (Динамические цвета)",
-                            subtitle = "Адаптирует цвета под обои Pixel / Android 12+",
+                            title = stringResource(R.string.settings_dynamic_color_title),
+                            subtitle = stringResource(R.string.settings_dynamic_color_sub),
                             checked = settings.dynamicColor,
                             onCheckedChange = { enabled ->
                                 onUpdateSettings { it.copy(dynamicColor = enabled) }
@@ -257,7 +322,7 @@ fun SettingsScreen(
 
                     if (!settings.dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                         Text(
-                            text = "Фирменная палитра",
+                            text = stringResource(R.string.settings_palette_label),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -296,7 +361,7 @@ fun SettingsScreen(
                                         }
                                     }
                                     Text(
-                                        text = pal.displayName,
+                                        text = stringResource(pal.labelRes),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -306,8 +371,8 @@ fun SettingsScreen(
                     }
 
                     SettingsSwitchRow(
-                        title = "AMOLED Чёрный фон",
-                        subtitle = "Истинно чёрный фон в тёмной теме",
+                        title = stringResource(R.string.settings_amoled_title),
+                        subtitle = stringResource(R.string.settings_amoled_sub),
                         checked = settings.amoledDark,
                         onCheckedChange = { enabled -> onUpdateSettings { it.copy(amoledDark = enabled) } }
                     )
@@ -317,11 +382,11 @@ fun SettingsScreen(
             // 3. Feed & Fullscreen Viewer Settings
             item {
                 SettingsGroupCard(
-                    title = "Лента и просмотрщик",
+                    title = stringResource(R.string.settings_feed_section),
                     icon = { Icon(Icons.Rounded.Tune, contentDescription = null) }
                 ) {
                     Text(
-                        text = "Колонок в сетке (телефон)",
+                        text = stringResource(R.string.settings_columns_label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -330,56 +395,56 @@ fun SettingsScreen(
                             FilterChip(
                                 selected = settings.gridColumns == cols,
                                 onClick = { onUpdateSettings { it.copy(gridColumns = cols) } },
-                                label = { Text("$cols кол.") },
+                                label = { Text(stringResource(R.string.settings_columns_chip, cols)) },
                                 shape = CircleShape
                             )
                         }
                     }
 
                     SettingsSwitchRow(
-                        title = "Каскадная сетка (Masonry)",
-                        subtitle = "Сохранять оригинальные пропорции артов в ленте",
+                        title = stringResource(R.string.settings_staggered_title),
+                        subtitle = stringResource(R.string.settings_staggered_sub),
                         checked = settings.staggeredGrid,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(staggeredGrid = it) } }
                     )
 
                     SettingsSwitchRow(
-                        title = "Значки на карточках",
-                        subtitle = "Показывать рейтинг, статус скачивания и быстрое избранное",
+                        title = stringResource(R.string.settings_badges_title),
+                        subtitle = stringResource(R.string.settings_badges_sub),
                         checked = settings.showCardBadges,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(showCardBadges = it) } }
                     )
 
                     SettingsSwitchRow(
-                        title = "Кнопка случайного арта",
-                        subtitle = "Показывать плавающую кнопку рандомного поста в ленте",
+                        title = stringResource(R.string.settings_random_fab_title),
+                        subtitle = stringResource(R.string.settings_random_fab_sub),
                         checked = !settings.hideRandomFab,
                         onCheckedChange = { show -> onUpdateSettings { s -> s.copy(hideRandomFab = !show) } }
                     )
 
                     SettingsSwitchRow(
-                        title = "Открывать оригиналы (HD) сразу",
-                        subtitle = "Максимальное качество в просмотрщике (больше трафика)",
+                        title = stringResource(R.string.settings_original_hd_title),
+                        subtitle = stringResource(R.string.settings_original_hd_sub),
                         checked = settings.preferOriginalInViewer,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(preferOriginalInViewer = it) } }
                     )
 
                     SettingsSwitchRow(
-                        title = "Автовоспроизведение видео",
-                        subtitle = "Запускать MP4 / WebM автоматически в полноэкранном режиме",
+                        title = stringResource(R.string.settings_autoplay_video_title),
+                        subtitle = stringResource(R.string.settings_autoplay_video_sub),
                         checked = settings.autoPlayVideo,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(autoPlayVideo = it) } }
                     )
 
                     SettingsSwitchRow(
-                        title = "Видео без звука по умолчанию",
-                        subtitle = "Удобно для тихого просмотра — звук включается одним тапом",
+                        title = stringResource(R.string.settings_mute_video_title),
+                        subtitle = stringResource(R.string.settings_mute_video_sub),
                         checked = settings.videoMutedByDefault,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(videoMutedByDefault = it) } }
                     )
 
                     Text(
-                        text = "Интервал слайд-шоу",
+                        text = stringResource(R.string.settings_slideshow_label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -388,7 +453,7 @@ fun SettingsScreen(
                             FilterChip(
                                 selected = settings.slideshowIntervalSeconds == sec,
                                 onClick = { onUpdateSettings { it.copy(slideshowIntervalSeconds = sec) } },
-                                label = { Text("${sec}с") },
+                                label = { Text(stringResource(R.string.settings_seconds_chip, sec)) },
                                 shape = CircleShape
                             )
                         }
@@ -399,18 +464,18 @@ fun SettingsScreen(
             // 4. Privacy & Safety
             item {
                 SettingsGroupCard(
-                    title = "Приватность",
+                    title = stringResource(R.string.settings_privacy_section),
                     icon = { Icon(Icons.Rounded.Security, contentDescription = null) }
                 ) {
                     SettingsSwitchRow(
-                        title = "Режим размытия ленты",
-                        subtitle = "Блюрит превью в ленте и избранном (также переключается в шапке)",
+                        title = stringResource(R.string.settings_blur_title),
+                        subtitle = stringResource(R.string.settings_blur_sub),
                         checked = settings.privacyBlurEnabled,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(privacyBlurEnabled = it) } }
                     )
                     SettingsSwitchRow(
-                        title = "Скрыть экран в недавних (FLAG_SECURE)",
-                        subtitle = "Скрывает превью приложения в переключателе задач и блокирует скриншоты",
+                        title = stringResource(R.string.settings_flag_secure_title),
+                        subtitle = stringResource(R.string.settings_flag_secure_sub),
                         checked = settings.flagSecureEnabled,
                         onCheckedChange = { onUpdateSettings { s -> s.copy(flagSecureEnabled = it) } }
                     )
@@ -420,11 +485,11 @@ fun SettingsScreen(
             // 5. Global Blacklist
             item {
                 SettingsGroupCard(
-                    title = "Чёрный список тегов",
+                    title = stringResource(R.string.settings_blacklist_section),
                     icon = { Icon(Icons.Rounded.Block, contentDescription = null) }
                 ) {
                     Text(
-                        text = "Эти теги автоматически исключаются из всех поисковых запросов и ленты.",
+                        text = stringResource(R.string.settings_blacklist_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -436,7 +501,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = blacklistInput,
                             onValueChange = { blacklistInput = it },
-                            placeholder = { Text("Добавить тег...") },
+                            placeholder = { Text(stringResource(R.string.settings_blacklist_placeholder)) },
                             singleLine = true,
                             shape = CircleShape,
                             modifier = Modifier.weight(1f)
@@ -451,7 +516,7 @@ fun SettingsScreen(
                             shape = CircleShape,
                             modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Добавить")
+                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.action_add))
                         }
                     }
 
@@ -466,7 +531,11 @@ fun SettingsScreen(
                                     onClick = { onRemoveBlacklistTag(tag) },
                                     label = { Text("-$tag") },
                                     trailingIcon = {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Убрать", modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.action_remove),
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     },
                                     shape = CircleShape
                                 )
@@ -477,7 +546,7 @@ fun SettingsScreen(
                     val availablePresets = BlacklistPresets.filterNot { it in settings.blacklistTags }
                     if (availablePresets.isNotEmpty()) {
                         Text(
-                            text = "Быстро добавить:",
+                            text = stringResource(R.string.settings_blacklist_presets),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -500,7 +569,7 @@ fun SettingsScreen(
             // 6. Cache & About Exprule
             item {
                 SettingsGroupCard(
-                    title = "Хранилище и О приложении",
+                    title = stringResource(R.string.settings_storage_section),
                     icon = { Icon(Icons.Rounded.CleaningServices, contentDescription = null) }
                 ) {
                     Row(
@@ -509,7 +578,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Кэш изображений", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.settings_image_cache), style = MaterialTheme.typography.titleSmall)
                             Text(
                                 text = formatBytes(state.cacheSizeBytes),
                                 style = MaterialTheme.typography.bodySmall,
@@ -517,7 +586,7 @@ fun SettingsScreen(
                             )
                         }
                         FilledTonalButton(onClick = onClearCache, shape = CircleShape) {
-                            Text("Очистить")
+                            Text(stringResource(R.string.action_clear))
                         }
                     }
 
@@ -611,8 +680,9 @@ private fun SettingsSwitchRow(
     }
 }
 
+@Composable
 private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1024L * 1024L -> String.format("%.1f МБ", bytes / (1024f * 1024f))
-    bytes >= 1024L -> String.format("%.1f КБ", bytes / 1024f)
-    else -> "$bytes Б"
+    bytes >= 1024L * 1024L -> stringResource(R.string.settings_size_mb, bytes / (1024f * 1024f))
+    bytes >= 1024L -> stringResource(R.string.settings_size_kb, bytes / 1024f)
+    else -> stringResource(R.string.settings_size_b, bytes)
 }

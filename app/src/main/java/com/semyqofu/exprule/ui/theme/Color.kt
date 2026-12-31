@@ -1,21 +1,27 @@
 package com.semyqofu.exprule.ui.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import com.semyqofu.exprule.R
 
-enum class ThemePalette(val displayName: String, val previewSeed: Color, val previewAccent: Color) {
-    COOKIE_MINT("Печенька", Color(0xFF3E8E26), Color(0xFF2E9BFF)),
-    SKY_OCEAN("Небо", Color(0xFF006495), Color(0xFF478A28)),
-    BERRY_POP("Ягода", Color(0xFF9C3869), Color(0xFF6B53A8)),
-    AMBER_GLOW("Янтарь", Color(0xFF8C5000), Color(0xFF006B60))
+enum class ThemePalette(
+    @StringRes val labelRes: Int,
+    val previewSeed: Color,
+    val previewAccent: Color
+) {
+    COOKIE_MINT(R.string.palette_cookie_mint, Color(0xFF3E8E26), Color(0xFF2E9BFF)),
+    SKY_OCEAN(R.string.palette_sky_ocean, Color(0xFF006495), Color(0xFF478A28)),
+    BERRY_POP(R.string.palette_berry_pop, Color(0xFF9C3869), Color(0xFF6B53A8)),
+    AMBER_GLOW(R.string.palette_amber_glow, Color(0xFF8C5000), Color(0xFF006B60))
 }
 
-enum class ThemeMode(val label: String) {
-    SYSTEM("Система"),
-    LIGHT("Светлая"),
-    DARK("Тёмная")
+enum class ThemeMode(@StringRes val labelRes: Int) {
+    SYSTEM(R.string.theme_system),
+    LIGHT(R.string.theme_light),
+    DARK(R.string.theme_dark)
 }
 
 // Brand Cookie Mint palette — inspired by the pastel lime M3E Cookie + sky-blue UwU mascot

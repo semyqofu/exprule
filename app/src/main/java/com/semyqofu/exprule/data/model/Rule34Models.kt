@@ -1,7 +1,9 @@
 package com.semyqofu.exprule.data.model
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.google.gson.annotations.SerializedName
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.ui.theme.ThemeMode
 import com.semyqofu.exprule.ui.theme.ThemePalette
 
@@ -108,26 +110,26 @@ data class ApiCredentials(
         get() = userId.isNotBlank() && apiKey.isNotBlank()
 }
 
-enum class FeedSort(val label: String, val tagToken: String) {
-    NEWEST("Новые", ""),
-    TOP_SCORE("Топ", "sort:score:desc"),
-    MOST_UPDATED("Обновл.", "sort:updated:desc"),
-    RANDOM("Случайно", "sort:random")
+enum class FeedSort(@StringRes val labelRes: Int, val tagToken: String) {
+    NEWEST(R.string.sort_newest, ""),
+    TOP_SCORE(R.string.sort_top, "sort:score:desc"),
+    MOST_UPDATED(R.string.sort_updated, "sort:updated:desc"),
+    RANDOM(R.string.sort_random, "sort:random")
 }
 
-enum class RatingFilter(val label: String, val tagToken: String) {
-    ALL("Все", ""),
-    SAFE("Safe", "rating:safe"),
-    QUESTIONABLE("Quest.", "rating:questionable"),
-    EXPLICIT("Explicit", "rating:explicit")
+enum class RatingFilter(@StringRes val labelRes: Int, val tagToken: String) {
+    ALL(R.string.rating_all, ""),
+    SAFE(R.string.rating_safe, "rating:safe"),
+    QUESTIONABLE(R.string.rating_questionable, "rating:questionable"),
+    EXPLICIT(R.string.rating_explicit, "rating:explicit")
 }
 
-enum class MediaFilter(val label: String, val tagToken: String) {
-    ALL("Всё", ""),
-    IMAGES("Картинки", "-video -animated"),
-    STORIES("Истории", "comic height:>2500 -video -animated"),
-    ANIMATED("GIF / Аним.", "animated"),
-    VIDEO("Видео", "video")
+enum class MediaFilter(@StringRes val labelRes: Int, val tagToken: String) {
+    ALL(R.string.media_all, ""),
+    IMAGES(R.string.media_images, "-video -animated"),
+    STORIES(R.string.media_stories, "comic height:>2500 -video -animated"),
+    ANIMATED(R.string.media_animated, "animated"),
+    VIDEO(R.string.media_video, "video")
 }
 
 @Immutable

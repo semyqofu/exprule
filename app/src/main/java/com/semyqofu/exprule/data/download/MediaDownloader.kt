@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.MediaType
 import com.semyqofu.exprule.data.model.Rule34Post
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ class MediaDownloader(
     ): Result<DownloadOutcome> = withContext(Dispatchers.IO) {
         runCatching {
             val url = post.fileUrl.ifBlank { post.sampleUrl.ifBlank { post.previewUrl } }
-            if (url.isBlank()) throw IOException("Нет ссылки на файл")
+            if (url.isBlank()) throw IOException(context.getString(R.string.err_dl_no_url))
 
             val ext = post.fileExtension
             val mime = mimeTypeForExtension(ext)
@@ -44,7 +45,7 @@ class MediaDownloader(
             val request = Request.Builder().url(url).get().build()
             okHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                val body = response.body ?: throw IOException("Пустой ответ сервера")
+                val body = response.body
                 val totalBytes = body.contentLength()
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -66,12 +67,12 @@ class MediaDownloader(
                     }
                     val resolver = context.contentResolver
                     val uri = resolver.insert(collection, values)
-                        ?: throw IOException("Не удалось создать запись в галерее")
+                        ?: throw IOException(context.getString(R.string.err_dl_mediastore))
 
                     try {
                         resolver.openOutputStream(uri)?.use { out ->
                             copyWithProgress(body.byteStream(), out, totalBytes, onProgress)
-                        } ?: throw IOException("Не удалось открыть поток записи")
+                        } ?: throw IOException(context.getString(R.string.err_dl_stream))
 
                         val doneValues = ContentValues().apply {
                             put(MediaStore.MediaColumns.IS_PENDING, 0)
@@ -122,7 +123,7 @@ class MediaDownloader(
                     val request = Request.Builder().url(url).get().build()
                     okHttpClient.newCall(request).execute().use { response ->
                         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                        val body = response.body ?: throw IOException("Пустой ответ")
+                        val body = response.body
                         FileOutputStream(outFile).use { out ->
                             body.byteStream().copyTo(out)
                         }

@@ -6,8 +6,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,12 +60,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.remote.Rule34ApiClient
 import com.semyqofu.exprule.ui.components.ExpruleMascotLogo
@@ -91,7 +97,7 @@ fun ApiAuthScreen(
         if (parsed != null) {
             userId = parsed.userId
             apiKey = parsed.apiKey
-            smartPasteNotice = "Автоматически распознаны User ID и API Key!"
+            smartPasteNotice = context.getString(R.string.auth_notice_detected)
         } else {
             fallbackAssign(raw)
         }
@@ -116,7 +122,7 @@ fun ApiAuthScreen(
                         .align(Alignment.TopEnd)
                         .padding(MdSpacing.sm)
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Закрыть")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
 
@@ -143,13 +149,13 @@ fun ApiAuthScreen(
                 )
 
                 Text(
-                    text = "Вход через Rule34 API",
+                    text = stringResource(R.string.auth_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
 
                 Text(
-                    text = "Rule34 API требует личные User ID и API Key из настроек аккаунта. Ключи хранятся локально в зашифрованном хранилище устройства.",
+                    text = stringResource(R.string.auth_description),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -168,18 +174,21 @@ fun ApiAuthScreen(
                         verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)
                     ) {
                         Text(
-                            text = "Где взять ключи?",
+                            text = stringResource(R.string.auth_help_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "1. Войди на rule34.xxx и открой Account → Options\n2. Пролистай вниз до API Access Credentials\n3. Скопируй всю строку (&api_key=...&user_id=...) и нажми «Вставить» ниже!",
+                            text = stringResource(R.string.auth_help_steps),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             FilledTonalButton(
                                 onClick = {
@@ -188,24 +197,32 @@ fun ApiAuthScreen(
                                     if (parsed != null) {
                                         userId = parsed.userId
                                         apiKey = parsed.apiKey
-                                        smartPasteNotice = "Ключи успешно вставлены из буфера!"
+                                        smartPasteNotice = context.getString(R.string.auth_notice_pasted_both)
                                     } else if (text.isNotBlank()) {
                                         if (text.all { it.isDigit() }) {
                                             userId = text.trim()
                                         } else {
                                             apiKey = text.trim()
                                         }
-                                        smartPasteNotice = "Вставлено из буфера обмена"
+                                        smartPasteNotice = context.getString(R.string.auth_notice_pasted_one)
                                     } else {
-                                        smartPasteNotice = "Буфер обмена пуст"
+                                        smartPasteNotice = context.getString(R.string.auth_notice_clipboard_empty)
                                     }
                                 },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 shape = CircleShape
                             ) {
                                 Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Умная вставка")
+                                Text(
+                                    text = stringResource(R.string.auth_smart_paste),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
                             }
 
                             OutlinedButton(
@@ -216,6 +233,10 @@ fun ApiAuthScreen(
                                         )
                                     }
                                 },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 shape = CircleShape
                             ) {
                                 Icon(
@@ -224,7 +245,12 @@ fun ApiAuthScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text("Открыть сайт")
+                                Text(
+                                    text = stringResource(R.string.auth_open_site),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
@@ -260,7 +286,7 @@ fun ApiAuthScreen(
                     value = userId,
                     onValueChange = { raw -> handleInputChange(raw) { userId = it } },
                     label = { Text("User ID") },
-                    placeholder = { Text("Например: 1234567") },
+                    placeholder = { Text(stringResource(R.string.auth_user_id_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
@@ -275,13 +301,13 @@ fun ApiAuthScreen(
                     value = apiKey,
                     onValueChange = { raw -> handleInputChange(raw) { apiKey = it } },
                     label = { Text("API Key") },
-                    placeholder = { Text("Вставь API Key или всю строку с сайта") },
+                    placeholder = { Text(stringResource(R.string.auth_api_key_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Key, contentDescription = null) },
                     trailingIcon = {
                         IconButton(onClick = { showApiKey = !showApiKey }) {
                             Icon(
                                 imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = "Показать или скрыть ключ"
+                                contentDescription = stringResource(R.string.auth_toggle_key_visibility)
                             )
                         }
                     },
@@ -343,9 +369,9 @@ fun ApiAuthScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(Modifier.width(MdSpacing.xs))
-                        Text("Проверяем ключи...", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.auth_checking), style = MaterialTheme.typography.titleSmall)
                     } else {
-                        Text("Проверить и войти", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.auth_submit), style = MaterialTheme.typography.titleMedium)
                     }
                 }
 
@@ -354,7 +380,7 @@ fun ApiAuthScreen(
                     enabled = !isValidating
                 ) {
                     Text(
-                        text = if (canClose) "Отмена" else "Пропустить пока (только оффлайн / без ключей)",
+                        text = stringResource(if (canClose) R.string.action_cancel else R.string.auth_skip),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

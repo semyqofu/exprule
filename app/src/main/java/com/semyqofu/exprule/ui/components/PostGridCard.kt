@@ -56,10 +56,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.semyqofu.exprule.ExpruleApplication
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.MediaType
 import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.ui.theme.MdSpacing
@@ -255,7 +257,7 @@ fun PostGridCard(
                 bmp != null && !bmp.isRecycled -> {
                     Image(
                         bitmap = bmp.asImageBitmap(),
-                        contentDescription = "История #${post.id}",
+                        contentDescription = stringResource(R.string.cd_story_post, post.id),
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopCenter,
                         modifier = Modifier
@@ -274,7 +276,7 @@ fun PostGridCard(
                     }
                     AsyncImage(
                         model = fallbackRequest,
-                        contentDescription = "История #${post.id}",
+                        contentDescription = stringResource(R.string.cd_story_post, post.id),
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopCenter,
                         placeholder = placeholderPainter,
@@ -302,7 +304,7 @@ fun PostGridCard(
             }
             AsyncImage(
                 model = imageRequest,
-                contentDescription = "Пост #${post.id}",
+                contentDescription = stringResource(R.string.cd_regular_post, post.id),
                 contentScale = ContentScale.Crop,
                 alignment = if (post.height > post.width * 1.3f) Alignment.TopCenter else Alignment.Center,
                 placeholder = placeholderPainter,
@@ -362,7 +364,7 @@ fun PostGridCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = "Скачано",
+                                    contentDescription = stringResource(R.string.cd_downloaded),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier
                                         .padding(3.dp)
@@ -386,7 +388,9 @@ fun PostGridCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Убрать из избранного" else "В избранное",
+                                contentDescription = stringResource(
+                                    if (isFavorite) R.string.cd_favorite_remove else R.string.cd_favorite_add
+                                ),
                                 tint = if (isFavorite) MaterialTheme.colorScheme.primary else Color.White,
                                 modifier = Modifier.size(17.dp)
                             )
@@ -407,7 +411,7 @@ fun PostGridCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Bookmark,
-                    contentDescription = "Есть закладка",
+                    contentDescription = stringResource(R.string.cd_has_bookmark),
                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier
                         .padding(4.dp)
@@ -466,7 +470,7 @@ fun PostGridCard(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = "История",
+                            text = stringResource(R.string.badge_story),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )

@@ -4,6 +4,7 @@ import android.util.Xml
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.ApiCredentials
 import com.semyqofu.exprule.data.model.Rule34Comment
 import com.semyqofu.exprule.data.model.Rule34Post
@@ -21,7 +22,8 @@ import java.util.concurrent.TimeUnit
 class Rule34AuthException(message: String) : IOException(message)
 
 class Rule34ApiClient(
-    val okHttpClient: OkHttpClient = createDefaultClient()
+    val okHttpClient: OkHttpClient = createDefaultClient(),
+    private val errorMessage: ((resId: Int, args: Array<out Any>) -> String)? = null
 ) {
     private val gson = Gson()
     private val postListType = object : TypeToken<List<Rule34Post>>() {}.type
@@ -99,10 +101,16 @@ class Rule34ApiClient(
             val body = response.body?.string().orEmpty().trim()
 
             if (response.code == 401 || response.code == 403) {
-                throw Rule34AuthException("API отклонил ключи доступа (HTTP ${response.code}). Проверь User ID и API Key.")
+                throw Rule34AuthException(
+                    errorMessage?.invoke(R.string.err_api_rejected, arrayOf(response.code))
+                        ?: "API rejected credentials (HTTP ${response.code}). Check your User ID and API Key."
+                )
             }
             if (!response.isSuccessful) {
-                throw IOException("Ошибка сервера Rule34 (HTTP ${response.code})")
+                throw IOException(
+                    errorMessage?.invoke(R.string.err_api_server, arrayOf(response.code))
+                        ?: "Rule34 server error (HTTP ${response.code})"
+                )
             }
             if (body.isEmpty() || body == "[]") {
                 return@withContext emptyList()
@@ -114,7 +122,8 @@ class Rule34ApiClient(
                 body.contains("access denied", ignoreCase = true)
             ) {
                 throw Rule34AuthException(
-                    "Rule34 API требует действительные User ID и API Key. Получи их в Account → Options на rule34.xxx."
+                    errorMessage?.invoke(R.string.err_api_auth_required, emptyArray())
+                        ?: "Rule34 API requires a valid User ID and API Key. Get them in Account → Options on rule34.xxx."
                 )
             }
 
@@ -128,7 +137,10 @@ class Rule34ApiClient(
             }
 
             if (!body.startsWith("[")) {
-                throw IOException("Неожиданный ответ API. Возможно, требуется вход по API Key.")
+                throw IOException(
+                    errorMessage?.invoke(R.string.err_api_unexpected, emptyArray())
+                        ?: "Unexpected API response. API Key login may be required."
+                )
             }
 
             val parsed: List<Rule34Post> = gson.fromJson(body, postListType) ?: emptyList()
@@ -138,7 +150,10 @@ class Rule34ApiClient(
 
     suspend fun verifyCredentials(credentials: ApiCredentials): Result<Unit> = runCatching {
         if (!credentials.isConfigured) {
-            throw Rule34AuthException("Заполни оба поля: User ID и API Key.")
+            throw Rule34AuthException(
+                errorMessage?.invoke(R.string.err_api_empty_fields, emptyArray())
+                    ?: "Fill in both fields: User ID and API Key."
+            )
         }
         fetchPosts(tags = "", page = 0, limit = 1, credentials = credentials)
         Unit

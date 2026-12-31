@@ -73,9 +73,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.FeedSort
 import com.semyqofu.exprule.data.model.MediaFilter
 import com.semyqofu.exprule.data.model.RatingFilter
@@ -192,12 +194,12 @@ fun FeedScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
-                            contentDescription = "Поиск по тегам",
+                            contentDescription = stringResource(R.string.cd_search_tags),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = state.activeQueryDisplay.ifBlank { "Поиск по тегам Rule34..." },
+                            text = state.activeQueryDisplay.ifBlank { stringResource(R.string.feed_search_placeholder) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (state.activeQueryDisplay.isBlank()) {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -228,7 +230,7 @@ fun FeedScreen(
                             } else {
                                 Icons.Rounded.Visibility
                             },
-                            contentDescription = "Быстрое размытие",
+                            contentDescription = stringResource(R.string.cd_privacy_blur),
                             tint = if (state.settings.privacyBlurEnabled) {
                                 MaterialTheme.colorScheme.onTertiaryContainer
                             } else {
@@ -253,7 +255,7 @@ fun FeedScreen(
                             } else {
                                 Icons.Rounded.GridView
                             },
-                            contentDescription = "Вид сетки",
+                            contentDescription = stringResource(R.string.cd_grid_layout),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -292,7 +294,7 @@ fun FeedScreen(
                             trailingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Удалить тег",
+                                    contentDescription = stringResource(R.string.cd_remove_tag),
                                     modifier = Modifier
                                         .size(18.dp)
                                         .clickable { onRemoveTag(tag) }
@@ -305,7 +307,7 @@ fun FeedScreen(
 
                     AssistChip(
                         onClick = { showSaveCollectionDialog = true },
-                        label = { Text("Сохранить") },
+                        label = { Text(stringResource(R.string.action_save)) },
                         leadingIcon = {
                             Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
@@ -314,7 +316,7 @@ fun FeedScreen(
 
                     AssistChip(
                         onClick = onClearTags,
-                        label = { Text("Сброс") },
+                        label = { Text(stringResource(R.string.action_reset)) },
                         shape = CircleShape
                     )
                 }
@@ -333,7 +335,7 @@ fun FeedScreen(
                     FilterChip(
                         selected = state.sort == sort,
                         onClick = { onSelectSort(sort) },
-                        label = { Text(sort.label) },
+                        label = { Text(stringResource(sort.labelRes)) },
                         shape = CircleShape
                     )
                 }
@@ -345,7 +347,7 @@ fun FeedScreen(
                     FilterChip(
                         selected = state.mediaFilter == media,
                         onClick = { onSelectMedia(media) },
-                        label = { Text(media.label) },
+                        label = { Text(stringResource(media.labelRes)) },
                         shape = CircleShape
                     )
                 }
@@ -356,7 +358,7 @@ fun FeedScreen(
                     FilterChip(
                         selected = state.ratingFilter == rating,
                         onClick = { onSelectRating(rating) },
-                        label = { Text(rating.label) },
+                        label = { Text(stringResource(rating.labelRes)) },
                         shape = CircleShape
                     )
                 }
@@ -379,7 +381,7 @@ fun FeedScreen(
                             ) {
                                 ContainedLoadingIndicator()
                                 Text(
-                                    text = "Загружаем ленту...",
+                                    text = stringResource(R.string.feed_loading),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -389,9 +391,9 @@ fun FeedScreen(
 
                     state.feedRequiresAuth && state.posts.isEmpty() -> {
                         FeedStateMessage(
-                            title = "Нужен вход по API",
-                            description = state.feedError ?: "Для загрузки ленты Rule34 укажи User ID и API Key из настроек аккаунта.",
-                            buttonLabel = "Ввести API ключи",
+                            title = stringResource(R.string.feed_auth_needed_title),
+                            description = state.feedError ?: stringResource(R.string.feed_auth_needed_desc),
+                            buttonLabel = stringResource(R.string.feed_auth_button),
                             icon = { Icon(Icons.Rounded.Key, contentDescription = null) },
                             onAction = onOpenAuth
                         )
@@ -399,9 +401,9 @@ fun FeedScreen(
 
                     state.feedError != null && state.posts.isEmpty() -> {
                         FeedStateMessage(
-                            title = "Не удалось загрузить",
+                            title = stringResource(R.string.feed_error_title),
                             description = state.feedError,
-                            buttonLabel = "Повторить",
+                            buttonLabel = stringResource(R.string.action_retry),
                             icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
                             onAction = onRefresh
                         )
@@ -409,13 +411,15 @@ fun FeedScreen(
 
                     state.posts.isEmpty() -> {
                         FeedStateMessage(
-                            title = "Ничего не найдено",
+                            title = stringResource(R.string.feed_empty_title),
                             description = if (state.activeTags.isNotEmpty()) {
-                                "По тегам «${state.activeQueryDisplay}» постов нет. Попробуй изменить фильтры или теги."
+                                stringResource(R.string.feed_empty_tags_desc, state.activeQueryDisplay)
                             } else {
-                                "Потяни вниз чтобы обновить ленту или войди через API."
+                                stringResource(R.string.feed_empty_default_desc)
                             },
-                            buttonLabel = if (state.activeTags.isNotEmpty()) "Сбросить теги" else "Обновить",
+                            buttonLabel = stringResource(
+                                if (state.activeTags.isNotEmpty()) R.string.feed_clear_tags else R.string.action_refresh
+                            ),
                             icon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
                             onAction = if (state.activeTags.isNotEmpty()) onClearTags else onRefresh
                         )
@@ -549,7 +553,7 @@ fun FeedScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     shape = RoundedCornerShape(20.dp)
                 ) {
-                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Наверх")
+                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = stringResource(R.string.cd_scroll_top))
                 }
             }
 
@@ -560,7 +564,7 @@ fun FeedScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     shape = RoundedCornerShape(20.dp)
                 ) {
-                    Icon(Icons.Rounded.Casino, contentDescription = "Случайный пост")
+                    Icon(Icons.Rounded.Casino, contentDescription = stringResource(R.string.cd_random_post))
                 }
             }
         }
@@ -571,18 +575,18 @@ fun FeedScreen(
         AlertDialog(
             onDismissRequest = { showSaveCollectionDialog = false },
             shape = RoundedCornerShape(28.dp),
-            title = { Text("Сохранить коллекцию") },
+            title = { Text(stringResource(R.string.dialog_save_collection_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
                     Text(
-                        text = "Теги: ${state.activeQueryDisplay}",
+                        text = stringResource(R.string.dialog_save_collection_tags, state.activeQueryDisplay),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = collectionName,
                         onValueChange = { collectionName = it },
-                        label = { Text("Название коллекции") },
+                        label = { Text(stringResource(R.string.dialog_save_collection_label)) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -598,12 +602,12 @@ fun FeedScreen(
                     enabled = collectionName.isNotBlank(),
                     shape = CircleShape
                 ) {
-                    Text("Сохранить")
+                    Text(stringResource(R.string.action_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSaveCollectionDialog = false }) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

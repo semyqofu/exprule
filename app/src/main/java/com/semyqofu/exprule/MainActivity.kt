@@ -1,13 +1,16 @@
 package com.semyqofu.exprule
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -52,10 +55,12 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.semyqofu.exprule.ui.AppTab
@@ -75,13 +80,34 @@ import com.semyqofu.exprule.ui.screens.SettingsScreen
 import com.semyqofu.exprule.ui.theme.ExpruleTheme
 import com.semyqofu.exprule.ui.theme.MdSpacing
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val viewModel: ExpruleViewModel by viewModels()
+    private val selectedLanguageTag = mutableStateOf("")
+
+    private fun currentAppLanguageTag(): String =
+        AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
+
+    private fun changeAppLanguage(tag: String) {
+        if (selectedLanguageTag.value.equals(tag, ignoreCase = true)) return
+        selectedLanguageTag.value = tag
+        val nextLocales = if (tag.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(tag)
+        }
+        AppCompatDelegate.setApplicationLocales(nextLocales)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        selectedLanguageTag.value = currentAppLanguageTag()
+    }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        selectedLanguageTag.value = currentAppLanguageTag()
         enableEdgeToEdge()
 
         setContent {
@@ -106,6 +132,8 @@ class MainActivity : ComponentActivity() {
                 ExpruleAppRoot(
                     state = state,
                     widthSizeClass = windowSizeClass.widthSizeClass,
+                    currentLanguageTag = selectedLanguageTag.value,
+                    onChangeLanguage = ::changeAppLanguage,
                     viewModel = viewModel
                 )
             }
@@ -124,6 +152,8 @@ private val PrimaryDestinations = listOf(
 private fun ExpruleAppRoot(
     state: ExpruleUiState,
     widthSizeClass: WindowWidthSizeClass,
+    currentLanguageTag: String,
+    onChangeLanguage: (String) -> Unit,
     viewModel: ExpruleViewModel
 ) {
     val context = LocalContext.current
@@ -135,7 +165,7 @@ private fun ExpruleAppRoot(
                 is UiEvent.Snackbar -> {
                     val result = snackbarHostState.showSnackbar(
                         message = event.message,
-                        actionLabel = if (event.openUri != null) "Открыть" else null,
+                        actionLabel = if (event.openUri != null) context.getString(R.string.action_open) else null,
                         duration = SnackbarDuration.Short
                     )
                     if (result == SnackbarResult.ActionPerformed && event.openUri != null) {
@@ -157,7 +187,7 @@ private fun ExpruleAppRoot(
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         context.startActivity(
-                            Intent.createChooser(shareIntent, "Поделиться постом #${event.postId}")
+                            Intent.createChooser(shareIntent, context.getString(R.string.share_post_chooser, event.postId))
                         )
                     }
                 }
@@ -208,7 +238,7 @@ private fun ExpruleAppRoot(
                                         favoritesCount = state.favorites.size
                                     )
                                 },
-                                label = { Text(dest.tab.title) }
+                                label = { Text(stringResource(dest.tab.labelRes)) }
                             )
                         }
                         Spacer(Modifier.weight(1f))
@@ -273,6 +303,8 @@ private fun ExpruleAppRoot(
 
                         AppTab.SETTINGS -> SettingsScreen(
                             state = state,
+                            currentLanguageTag = currentLanguageTag,
+                            onChangeLanguage = onChangeLanguage,
                             onOpenAuth = { viewModel.openAuthScreen() },
                             onLogout = { viewModel.logoutApi() },
                             onUpdateSettings = { viewModel.updateSettings(it) },
@@ -382,6 +414,7 @@ private fun RailTabIcon(
     favoritesCount: Int
 ) {
     val iconVector = if (selected) dest.selectedIcon else dest.unselectedIcon
+    val tabLabel = stringResource(dest.tab.labelRes)
     if (dest.tab == AppTab.FAVORITES && favoritesCount > 0) {
         BadgedBox(
             badge = {
@@ -390,9 +423,9 @@ private fun RailTabIcon(
                 }
             }
         ) {
-            Icon(iconVector, contentDescription = dest.tab.title)
+            Icon(iconVector, contentDescription = tabLabel)
         }
     } else {
-        Icon(iconVector, contentDescription = dest.tab.title)
+        Icon(iconVector, contentDescription = tabLabel)
     }
 }

@@ -1,11 +1,16 @@
 package com.semyqofu.exprule.ui
 
 import android.app.Application
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.LocaleList
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import coil.Coil
 import com.semyqofu.exprule.ExpruleApplication
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.download.DownloadOutcome
 import com.semyqofu.exprule.data.download.MediaDownloader
 import com.semyqofu.exprule.data.local.ExpruleStorage
@@ -36,11 +41,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-enum class AppTab(val title: String) {
-    FEED("Лента"),
-    EXPLORE("Поиск"),
-    FAVORITES("Избранное"),
-    SETTINGS("Настройки")
+enum class AppTab(@StringRes val labelRes: Int) {
+    FEED(R.string.tab_feed),
+    EXPLORE(R.string.tab_explore),
+    FAVORITES(R.string.tab_favorites),
+    SETTINGS(R.string.tab_settings)
 }
 
 enum class ViewerSource {
@@ -131,8 +136,24 @@ data class ExpruleUiState(
 class ExpruleViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ExpruleApplication
     private val storage = ExpruleStorage(application)
-    private val api = Rule34ApiClient(app.sharedOkHttpClient)
+    private val api = Rule34ApiClient(
+        okHttpClient = app.sharedOkHttpClient,
+        errorMessage = { resId, args -> getStr(resId, *args) }
+    )
     private val downloader = MediaDownloader(application, app.sharedOkHttpClient)
+
+    private fun getStr(@StringRes id: Int, vararg args: Any): String {
+        val locales = AppCompatDelegate.getApplicationLocales()
+        val res = if (!locales.isEmpty) {
+            val cfg = Configuration(app.resources.configuration).apply {
+                setLocales(LocaleList.forLanguageTags(locales.toLanguageTags()))
+            }
+            app.createConfigurationContext(cfg).resources
+        } else {
+            app.resources
+        }
+        return if (args.isEmpty()) res.getString(id) else res.getString(id, *args)
+    }
 
     private val _uiState = MutableStateFlow(ExpruleUiState())
     val uiState: StateFlow<ExpruleUiState> = _uiState.asStateFlow()
@@ -206,14 +227,14 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                             feedRequiresAuth = false
                         )
                     }
-                    _events.tryEmit(UiEvent.Snackbar("API подключён! Добро пожаловать в Exprule"))
+                    _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_api_connected)))
                     loadFeed(reset = true)
                 },
                 onFailure = { error ->
                     _uiState.update {
                         it.copy(
                             authValidating = false,
-                            authError = error.message ?: "Не удалось проверить API ключи"
+                            authError = error.message ?: getStr(R.string.msg_api_verify_failed)
                         )
                     }
                 }
@@ -232,7 +253,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                 authError = null
             )
         }
-        _events.tryEmit(UiEvent.Snackbar("Выход из API выполнен"))
+        _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_api_logged_out)))
     }
 
     private fun buildEffectiveQuery(state: ExpruleUiState): String {
@@ -350,7 +371,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                         isLoadingFeed = false,
                         isRefreshing = false,
                         isLoadingMore = false,
-                        feedError = e.message ?: "Не удалось загрузить ленту"
+                        feedError = e.message ?: getStr(R.string.msg_feed_load_failed)
                     )
                 }
             }
@@ -473,7 +494,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         val updated = listOf(newCol) + _uiState.value.collections
         storage.saveCollections(updated)
         _uiState.update { it.copy(collections = updated) }
-        _events.tryEmit(UiEvent.Snackbar("Коллекция «${newCol.name}» сохранена"))
+        _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_collection_saved, newCol.name)))
     }
 
     fun deleteCollection(id: String) {
@@ -510,7 +531,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
             )
         }
         _events.tryEmit(
-            UiEvent.Snackbar(if (exists) "Удалено из избранного" else "Добавлено в избранное")
+            UiEvent.Snackbar(getStr(if (exists) R.string.msg_favorite_removed else R.string.msg_favorite_added))
         )
     }
 
@@ -592,7 +613,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                     _uiState.update { it.copy(downloadedIds = updatedIds) }
                     _events.tryEmit(
                         UiEvent.Snackbar(
-                            message = "Сохранено: ${outcome.fileName}",
+                            message = getStr(R.string.msg_saved_file, outcome.fileName),
                             openUri = outcome.uri,
                             mimeType = outcome.mimeType
                         )
@@ -600,7 +621,9 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                 },
                 onFailure = { err ->
                     _events.tryEmit(
-                        UiEvent.Snackbar("Ошибка загрузки: ${err.message ?: "неизвестно"}")
+                        UiEvent.Snackbar(
+                            getStr(R.string.msg_download_error, err.message ?: getStr(R.string.action_unknown))
+                        )
                     )
                 }
             )
@@ -618,7 +641,11 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                     _events.tryEmit(UiEvent.ShareFile(uri, mime, post.id))
                 },
                 onFailure = { err ->
-                    _events.tryEmit(UiEvent.Snackbar("Не удалось подготовить файл: ${err.message}"))
+                    _events.tryEmit(
+                        UiEvent.Snackbar(
+                            getStr(R.string.msg_share_prepare_error, err.message ?: getStr(R.string.action_unknown))
+                        )
+                    )
                 }
             )
         }
@@ -641,7 +668,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
         if (clean.isBlank()) return
         if (clean in _uiState.value.settings.blacklistTags) return
         updateSettings { it.copy(blacklistTags = it.blacklistTags + clean) }
-        _events.tryEmit(UiEvent.Snackbar("Тег «$clean» добавлен в чёрный список"))
+        _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_blacklist_added, clean)))
     }
 
     fun removeBlacklistTag(tag: String) {
@@ -674,7 +701,7 @@ class ExpruleViewModel(application: Application) : AndroidViewModel(application)
                 File(app.cacheDir, "viewer_comics").deleteRecursively()
             }
             refreshCacheSize()
-            _events.tryEmit(UiEvent.Snackbar("Кэш изображений очищен"))
+            _events.tryEmit(UiEvent.Snackbar(getStr(R.string.msg_cache_cleared)))
         }
     }
 

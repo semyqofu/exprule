@@ -138,6 +138,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -160,6 +161,7 @@ import coil.request.ImageRequest
 import coil.size.Dimension
 import coil.size.Size
 import com.semyqofu.exprule.ExpruleApplication
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.AppSettings
 import com.semyqofu.exprule.data.model.ComicBookmark
 import com.semyqofu.exprule.data.model.MediaType
@@ -168,12 +170,18 @@ import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.data.remote.Rule34ApiClient
 import com.semyqofu.exprule.ui.theme.MdSpacing
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 private val ViewerFloatingBarWidth = 320.dp
@@ -228,6 +236,7 @@ fun FullscreenViewerScreen(
     // - Chrome visible: show system bars with white icons on dark viewer backdrop
     // - Chrome hidden (immersive fullscreen): hide status & navigation bars
     // - On exit: restore system bars
+    val viewerContext = LocalContext.current
     val view = LocalView.current
     val activityWindow = (view.context as? Activity)?.window
     LaunchedEffect(showChrome, activityWindow) {
@@ -350,7 +359,7 @@ fun FullscreenViewerScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.ArrowBack,
-                                    contentDescription = "Назад",
+                                    contentDescription = stringResource(R.string.action_back),
                                     tint = Color.White
                                 )
                             }
@@ -384,7 +393,7 @@ fun FullscreenViewerScreen(
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
                                 Text(
-                                    text = "Лента • HD",
+                                    text = stringResource(R.string.viewer_story_hd_badge),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -394,14 +403,14 @@ fun FullscreenViewerScreen(
                                 onClick = {
                                     val snap = comicSnapshots[currentPost.id]
                                     if (snap == null) {
-                                        onShowMessage("Дождись загрузки истории")
+                                        onShowMessage(viewerContext.getString(R.string.viewer_wait_story_load))
                                     } else if (savedBookmark != null && abs(savedBookmark.tileIndex - snap.tileIndex) <= 1) {
                                         onRemoveComicBookmark(currentPost.id)
-                                        onShowMessage("Закладка удалена")
+                                        onShowMessage(viewerContext.getString(R.string.viewer_bookmark_removed))
                                     } else {
                                         onSaveComicBookmark(snap)
-                                        val verb = if (isBookmarked) "обновлена" else "сохранена"
-                                        onShowMessage("Закладка $verb (${snap.progressPercent}%)")
+                                        val msgRes = if (isBookmarked) R.string.viewer_bookmark_updated else R.string.viewer_bookmark_saved
+                                        onShowMessage(viewerContext.getString(msgRes, snap.progressPercent))
                                     }
                                 },
                                 shape = CircleShape,
@@ -415,7 +424,9 @@ fun FullscreenViewerScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                        contentDescription = if (isBookmarked) "Обновить или удалить закладку" else "Поставить закладку",
+                                        contentDescription = stringResource(
+                                            if (isBookmarked) R.string.cd_bookmark_update_or_remove else R.string.cd_bookmark_add
+                                        ),
                                         tint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color.White
                                     )
                                 }
@@ -424,7 +435,11 @@ fun FullscreenViewerScreen(
                             Surface(
                                 onClick = {
                                     forceOriginalHd = !forceOriginalHd
-                                    onShowMessage(if (forceOriginalHd) "Режим оригинала (HD)" else "Режим быстрого сжатия")
+                                    onShowMessage(
+                                        viewerContext.getString(
+                                            if (forceOriginalHd) R.string.viewer_hd_on else R.string.viewer_hd_off
+                                        )
+                                    )
                                 },
                                 shape = CircleShape,
                                 color = if (forceOriginalHd) {
@@ -440,7 +455,7 @@ fun FullscreenViewerScreen(
                                 ) {
                                     Icon(
                                         Icons.Rounded.Hd,
-                                        contentDescription = "HD Оригинал",
+                                        contentDescription = stringResource(R.string.cd_hd_original),
                                         tint = if (forceOriginalHd) {
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         } else Color.White,
@@ -461,7 +476,11 @@ fun FullscreenViewerScreen(
                         Surface(
                             onClick = {
                                 slideshowActive = !slideshowActive
-                                onShowMessage(if (slideshowActive) "Слайд-шоу запущено" else "Слайд-шоу остановлено")
+                                onShowMessage(
+                                    viewerContext.getString(
+                                        if (slideshowActive) R.string.viewer_slideshow_on else R.string.viewer_slideshow_off
+                                    )
+                                )
                             },
                             shape = CircleShape,
                             color = if (slideshowActive) {
@@ -474,7 +493,7 @@ fun FullscreenViewerScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = if (slideshowActive) Icons.Rounded.Pause else Icons.Rounded.Slideshow,
-                                    contentDescription = "Слайд-шоу",
+                                    contentDescription = stringResource(R.string.cd_slideshow),
                                     tint = if (slideshowActive) {
                                         MaterialTheme.colorScheme.onTertiaryContainer
                                     } else Color.White
@@ -535,7 +554,7 @@ fun FullscreenViewerScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = "Избранное",
+                                contentDescription = stringResource(R.string.cd_favorite),
                                 tint = if (isFav) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -579,12 +598,12 @@ fun FullscreenViewerScreen(
                                 isDownloaded -> {
                                     Icon(
                                         Icons.Rounded.Check,
-                                        contentDescription = "Скачано",
+                                        contentDescription = stringResource(R.string.action_downloaded),
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Скачано",
+                                        text = stringResource(R.string.action_downloaded),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -593,12 +612,12 @@ fun FullscreenViewerScreen(
                                 else -> {
                                     Icon(
                                         Icons.Rounded.Download,
-                                        contentDescription = "Скачать",
+                                        contentDescription = stringResource(R.string.action_download),
                                         tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Скачать",
+                                        text = stringResource(R.string.action_download),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
@@ -617,7 +636,7 @@ fun FullscreenViewerScreen(
                         if (isPreparingShare) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.Rounded.Share, contentDescription = "Поделиться")
+                            Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.action_share))
                         }
                     }
 
@@ -630,7 +649,7 @@ fun FullscreenViewerScreen(
                         shape = CircleShape,
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(Icons.Rounded.Info, contentDescription = "Теги и информация")
+                        Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.cd_info_tags))
                     }
                 }
             }
@@ -665,7 +684,7 @@ fun FullscreenViewerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Пост #${currentPost.id}",
+                        text = stringResource(R.string.viewer_post_title, currentPost.id),
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Surface(
@@ -723,20 +742,20 @@ fun FullscreenViewerScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("На сайте")
+                        Text(stringResource(R.string.viewer_open_on_site))
                     }
 
                     OutlinedButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(currentPost.postWebUrl))
-                            onShowMessage("Ссылка скопирована")
+                            onShowMessage(context.getString(R.string.viewer_link_copied))
                         },
                         shape = CircleShape,
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Ссылка")
+                        Text(stringResource(R.string.viewer_copy_link))
                     }
                 }
 
@@ -753,7 +772,7 @@ fun FullscreenViewerScreen(
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Источник: ${currentPost.source}",
+                            text = stringResource(R.string.viewer_source, currentPost.source),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -769,19 +788,19 @@ fun FullscreenViewerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Теги (${currentPost.tagList.size})",
+                        text = stringResource(R.string.viewer_tags_count, currentPost.tagList.size),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
                     TextButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(currentPost.tags))
-                            onShowMessage("Все теги скопированы")
+                            onShowMessage(context.getString(R.string.viewer_all_tags_copied))
                         }
                     ) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Копировать все")
+                        Text(stringResource(R.string.viewer_copy_all))
                     }
                 }
 
@@ -812,7 +831,7 @@ fun FullscreenViewerScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Комментарии (${comments.size})",
+                        text = stringResource(R.string.viewer_comments_count, comments.size),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -832,7 +851,7 @@ fun FullscreenViewerScreen(
 
                     comments.isEmpty() -> {
                         Text(
-                            text = "Комментариев пока нет",
+                            text = stringResource(R.string.viewer_no_comments),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -900,7 +919,7 @@ fun FullscreenViewerScreen(
                     ) {
                         Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(MdSpacing.xs))
-                        Text("Искать только этот тег")
+                        Text(stringResource(R.string.viewer_tag_search_only))
                     }
                     OutlinedButton(
                         onClick = {
@@ -914,7 +933,7 @@ fun FullscreenViewerScreen(
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(MdSpacing.xs))
-                        Text("Добавить к текущему поиску")
+                        Text(stringResource(R.string.viewer_tag_add_current))
                     }
                     OutlinedButton(
                         onClick = {
@@ -928,7 +947,7 @@ fun FullscreenViewerScreen(
                     ) {
                         Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(MdSpacing.xs))
-                        Text("Исключить (-$tag)")
+                        Text(stringResource(R.string.viewer_tag_exclude, tag))
                     }
                     OutlinedButton(
                         onClick = {
@@ -940,25 +959,25 @@ fun FullscreenViewerScreen(
                     ) {
                         Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(MdSpacing.xs))
-                        Text("В чёрный список навсегда")
+                        Text(stringResource(R.string.viewer_tag_blacklist))
                     }
                     TextButton(
                         onClick = {
                             clipboard.setText(AnnotatedString(tag))
-                            onShowMessage("Тег скопирован")
+                            onShowMessage(viewerContext.getString(R.string.viewer_tag_copied))
                             selectedTagAction = null
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Скопировать название")
+                        Text(stringResource(R.string.viewer_tag_copy_name))
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { selectedTagAction = null }) {
-                    Text("Закрыть")
+                    Text(stringResource(R.string.action_close))
                 }
             }
         )
@@ -986,63 +1005,187 @@ private data class ComicTileSpec(
 )
 
 private const val MAX_COMIC_RAM_CACHE_BYTES = 500L * 1024L * 1024L // 500 MB hard ceiling
+private const val COMIC_DISK_JPEG_QUALITY = 88
+private const val COMIC_TILE_META_VERSION = 2
 
 private class ComicRegionSession(
-    private val decoder: BitmapRegionDecoder,
+    private val sourceFile: File,
+    private var decoder: BitmapRegionDecoder?,
     private val tilesDir: File,
     val imageWidth: Int,
     val imageHeight: Int,
     val sampleSize: Int,
+    val targetWidthPx: Int,
     val tiles: List<ComicTileSpec>,
     val ramCacheBudgetBytes: Long
 ) {
-    private val lock = Any()
+    private val cacheLock = Any()
+    private val decoderLock = Any()
+
+    @Volatile
     private var recycled = false
+
+    private val diskTileIndices: MutableSet<Int> = ConcurrentHashMap.newKeySet<Int>().apply {
+        tilesDir.listFiles()?.forEach { f ->
+            val name = f.name
+            if (name.startsWith("t_") && name.endsWith(".jpg") && f.length() > 0L) {
+                name.removePrefix("t_").removeSuffix(".jpg").toIntOrNull()?.let { idx ->
+                    if (idx in tiles.indices) add(idx)
+                }
+            }
+        }
+    }
+    private val enqueuedDiskWrites: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    val diskWriteChannel = Channel<Pair<Int, Bitmap>>(capacity = 32)
+
     private val tileCache = object : LruCache<Int, Bitmap>(
         (ramCacheBudgetBytes / 1024L).toInt().coerceAtLeast(32 * 1024)
     ) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount / 1024
     }
 
+    private val previewCache: ConcurrentHashMap<Int, Bitmap> = ConcurrentHashMap()
+
+    val hasAllDiskTiles: Boolean
+        get() = tiles.isNotEmpty() && diskTileIndices.size >= tiles.size
+
     val fitsEntireStoryInRam: Boolean
         get() {
-            val decodedW = (imageWidth / sampleSize).coerceAtLeast(1)
-            val decodedH = (imageHeight / sampleSize).coerceAtLeast(1)
-            return decodedW.toLong() * decodedH.toLong() * 2L <= ramCacheBudgetBytes
+            val baseW = (imageWidth / sampleSize).coerceAtLeast(1)
+            val decodedW = if (baseW > (targetWidthPx * 1.15f).toInt()) targetWidthPx else baseW
+            val scaleRatio = decodedW.toDouble() / imageWidth.toDouble()
+            val decodedH = (imageHeight * scaleRatio).toLong().coerceAtLeast(1L)
+            return decodedW.toLong() * decodedH * 2L <= ramCacheBudgetBytes
         }
 
-    fun getCachedTile(index: Int): Bitmap? = synchronized(lock) {
+    fun isOnDisk(index: Int): Boolean = diskTileIndices.contains(index)
+
+    fun getCachedTile(index: Int): Bitmap? = synchronized(cacheLock) {
         tileCache.get(index)?.takeUnless { it.isRecycled }
     }
 
+    fun getPreviewTile(index: Int): Bitmap? =
+        previewCache[index]?.takeUnless { it.isRecycled }
+
+    /**
+     * Single-pass lightweight strip decode (Mihon/Tachiyomi-style fallback layer)
+     * so ultra-tall PNG/JPEG strips never show empty black gaps while full-res tiles decode.
+     */
+    fun generatePreviewStrip(onTilePreview: (Int, Bitmap) -> Unit) {
+        if (recycled || hasAllDiskTiles || tiles.isEmpty()) return
+        val maxPreviewBytes = 16L * 1024L * 1024L
+        var previewSample = 1
+        while (
+            (imageWidth / previewSample) > 320 ||
+            ((imageWidth / previewSample).toLong() * (imageHeight / previewSample).toLong() * 2L) > maxPreviewBytes ||
+            (imageHeight / previewSample) > 12000
+        ) {
+            previewSample *= 2
+            if (previewSample >= 64) break
+        }
+        val strip = try {
+            BitmapFactory.decodeFile(
+                sourceFile.absolutePath,
+                BitmapFactory.Options().apply {
+                    inSampleSize = previewSample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+            )
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: Throwable) {
+            null
+        } ?: return
+
+        try {
+            val stripW = strip.width
+            val stripH = strip.height
+            if (stripW <= 0 || stripH <= 0) return
+
+            tiles.forEachIndexed { index, spec ->
+                if (recycled || getCachedTile(index) != null) return@forEachIndexed
+                val sy = ((spec.topPx.toLong() * stripH) / imageHeight).toInt().coerceIn(0, stripH - 1)
+                val ey = (((spec.topPx + spec.heightPx).toLong() * stripH) / imageHeight).toInt().coerceIn(sy + 1, stripH)
+                val sh = (ey - sy).coerceAtLeast(1)
+                val slice = try {
+                    Bitmap.createBitmap(strip, 0, sy, stripW, sh)
+                } catch (_: Throwable) {
+                    null
+                } ?: return@forEachIndexed
+                slice.prepareToDraw()
+                if (!recycled) {
+                    previewCache[index] = slice
+                    onTilePreview(index, slice)
+                }
+            }
+        } finally {
+            runCatching { strip.recycle() }
+        }
+    }
+
+    /**
+     * Lock-free fast path for already-sliced JPEG tiles on disk (~2–4 ms per tile).
+     */
+    fun decodeDiskTile(index: Int): Bitmap? {
+        if (recycled || !diskTileIndices.contains(index)) return null
+        getCachedTile(index)?.let { return it }
+
+        val diskTile = File(tilesDir, "t_${index}.jpg")
+        if (!diskTile.exists() || diskTile.length() == 0L) {
+            diskTileIndices.remove(index)
+            return null
+        }
+
+        val fastBmp = try {
+            BitmapFactory.decodeFile(
+                diskTile.absolutePath,
+                BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+            )
+        } catch (_: OutOfMemoryError) {
+            synchronized(cacheLock) { tileCache.trimToSize(tileCache.maxSize() / 2) }
+            null
+        } catch (_: Throwable) {
+            null
+        } ?: run {
+            diskTileIndices.remove(index)
+            return null
+        }
+
+        fastBmp.prepareToDraw()
+        synchronized(cacheLock) {
+            if (recycled) return null
+            tileCache.put(index, fastBmp)
+        }
+        return fastBmp
+    }
+
+    private fun ensureDecoderLocked(): BitmapRegionDecoder? {
+        decoder?.let { return it }
+        if (recycled || !sourceFile.exists()) return null
+        val created = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                BitmapRegionDecoder.newInstance(sourceFile.absolutePath)
+            } else {
+                @Suppress("DEPRECATION")
+                BitmapRegionDecoder.newInstance(sourceFile.absolutePath, false)
+            }
+        }.getOrNull()
+        decoder = created
+        return created
+    }
+
+    /**
+     * Decodes a tile from disk cache (lock-free) or BitmapRegionDecoder, downscales to
+     * native screen width if oversized, prepares it for GPU draw on the IO thread, and
+     * queues JPEG disk persistence asynchronously so decoding is never blocked by I/O.
+     */
     fun decodeTile(index: Int): Bitmap? {
         val spec = tiles.getOrNull(index) ?: return null
         getCachedTile(index)?.let { return it }
 
-        // Fast path: load previously sliced JPEG tile from disk (~3-5 ms even for 65000px PNGs)
-        val diskTile = File(tilesDir, "t_${index}.jpg")
-        if (diskTile.exists() && diskTile.length() > 0L) {
-            val fastBmp = try {
-                BitmapFactory.decodeFile(
-                    diskTile.absolutePath,
-                    BitmapFactory.Options().apply {
-                        inPreferredConfig = Bitmap.Config.RGB_565
-                    }
-                )
-            } catch (_: OutOfMemoryError) {
-                synchronized(lock) { tileCache.trimToSize(tileCache.maxSize() / 2) }
-                null
-            } catch (_: Throwable) {
-                null
-            }
-            if (fastBmp != null) {
-                synchronized(lock) {
-                    if (recycled) return null
-                    tileCache.put(index, fastBmp)
-                }
-                return fastBmp
-            }
-        }
+        decodeDiskTile(index)?.let { return it }
 
         val rect = Rect(0, spec.topPx, imageWidth, (spec.topPx + spec.heightPx).coerceAtMost(imageHeight))
         val options = BitmapFactory.Options().apply {
@@ -1050,46 +1193,159 @@ private class ComicRegionSession(
             inPreferredConfig = Bitmap.Config.RGB_565
         }
 
-        val decoded = synchronized(lock) {
+        val rawBmp = synchronized(decoderLock) {
             if (recycled) return@synchronized null
-            tileCache.get(index)?.takeUnless { it.isRecycled }?.let { return@synchronized it }
+            getCachedTile(index)?.let { return@synchronized it }
+            val activeDecoder = ensureDecoderLocked() ?: return@synchronized null
             try {
-                decoder.decodeRegion(rect, options)?.also { bmp ->
-                    tileCache.put(index, bmp)
-                }
+                activeDecoder.decodeRegion(rect, options)
             } catch (_: OutOfMemoryError) {
-                tileCache.trimToSize(tileCache.maxSize() / 2)
+                synchronized(cacheLock) { tileCache.trimToSize(tileCache.maxSize() / 2) }
                 null
             } catch (_: Throwable) {
                 null
             }
         } ?: return null
 
-        // Persist decoded tile to disk cache so future reopens are instant
+        // Downscale oversized strips (e.g. 1450px wide on a 1080px screen) once for faster upload & lower RAM
+        val finalBmp = if (rawBmp.width > (targetWidthPx * 1.15f).toInt()) {
+            val scaledH = ((rawBmp.height.toLong() * targetWidthPx) / rawBmp.width).toInt().coerceAtLeast(1)
+            val scaled = try {
+                Bitmap.createScaledBitmap(rawBmp, targetWidthPx, scaledH, true)
+            } catch (_: Throwable) {
+                rawBmp
+            }
+            if (scaled !== rawBmp) {
+                runCatching { rawBmp.recycle() }
+            }
+            scaled
+        } else {
+            rawBmp
+        }
+
+        finalBmp.prepareToDraw()
+        synchronized(cacheLock) {
+            if (recycled) return null
+            tileCache.put(index, finalBmp)
+        }
+
+        enqueueDiskWrite(index, finalBmp)
+        return finalBmp
+    }
+
+    private fun enqueueDiskWrite(index: Int, bmp: Bitmap) {
+        if (recycled || diskTileIndices.contains(index)) return
+        if (!enqueuedDiskWrites.add(index)) return
+        if (!diskWriteChannel.trySend(index to bmp).isSuccess) {
+            enqueuedDiskWrites.remove(index)
+        }
+    }
+
+    fun writeTileToDiskSync(index: Int, bmp: Bitmap) {
+        if (recycled || bmp.isRecycled || diskTileIndices.contains(index)) {
+            enqueuedDiskWrites.remove(index)
+            return
+        }
         runCatching {
             if (!tilesDir.exists()) tilesDir.mkdirs()
+            val diskTile = File(tilesDir, "t_${index}.jpg")
             val tmp = File(tilesDir, "t_${index}.tmp")
             FileOutputStream(tmp).use { out ->
-                decoded.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                bmp.compress(Bitmap.CompressFormat.JPEG, COMIC_DISK_JPEG_QUALITY, out)
             }
             if (!tmp.renameTo(diskTile)) {
                 tmp.copyTo(diskTile, overwrite = true)
                 tmp.delete()
             }
+            if (diskTile.exists() && diskTile.length() > 0L) {
+                diskTileIndices.add(index)
+                if (hasAllDiskTiles) {
+                    writeTileMeta(tilesDir, imageWidth, imageHeight, sampleSize, targetWidthPx, tiles.size)
+                }
+            }
         }
-
-        return decoded
+        enqueuedDiskWrites.remove(index)
     }
 
     fun release() {
-        synchronized(lock) {
-            if (!recycled) {
-                recycled = true
-                tileCache.evictAll()
-                runCatching { decoder.recycle() }
-            }
+        synchronized(cacheLock) {
+            if (recycled) return
+            recycled = true
+            diskWriteChannel.close()
+            tileCache.evictAll()
+            previewCache.clear()
+        }
+        synchronized(decoderLock) {
+            runCatching { decoder?.recycle() }
+            decoder = null
         }
     }
+}
+
+private fun writeTileMeta(
+    tilesDir: File,
+    imgW: Int,
+    imgH: Int,
+    sampleSize: Int,
+    targetWidthPx: Int,
+    tileCount: Int
+) {
+    runCatching {
+        if (!tilesDir.exists()) tilesDir.mkdirs()
+        File(tilesDir, "meta.txt").writeText(
+            "$COMIC_TILE_META_VERSION,$imgW,$imgH,$sampleSize,$targetWidthPx,$tileCount"
+        )
+    }
+}
+
+private data class ComicTileMeta(
+    val imgW: Int,
+    val imgH: Int,
+    val sampleSize: Int,
+    val targetWidthPx: Int,
+    val tileCount: Int
+)
+
+private fun readTileMeta(tilesDir: File): ComicTileMeta? = runCatching {
+    val metaFile = File(tilesDir, "meta.txt")
+    if (!metaFile.exists()) return null
+    val parts = metaFile.readText().trim().split(',')
+    if (parts.size != 6) return null
+    if (parts[0].toInt() != COMIC_TILE_META_VERSION) return null
+    ComicTileMeta(
+        imgW = parts[1].toInt(),
+        imgH = parts[2].toInt(),
+        sampleSize = parts[3].toInt(),
+        targetWidthPx = parts[4].toInt(),
+        tileCount = parts[5].toInt()
+    )
+}.getOrNull()
+
+private fun buildComicTiles(imgW: Int, imgH: Int): List<ComicTileSpec> {
+    val tileHeightSrc = (imgW * 0.8f).toInt().coerceIn(640, 1200)
+    return buildList {
+        var y = 0
+        while (y < imgH) {
+            val h = minOf(tileHeightSrc, imgH - y)
+            add(ComicTileSpec(topPx = y, heightPx = h))
+            y += h
+        }
+    }
+}
+
+private fun estimateComicCacheBudgetBytes(
+    imgW: Int,
+    imgH: Int,
+    sampleSize: Int,
+    targetWidthPx: Int
+): Long {
+    val baseW = (imgW / sampleSize).coerceAtLeast(1)
+    val decodedW = if (baseW > (targetWidthPx * 1.15f).toInt()) targetWidthPx else baseW
+    val scaleRatio = decodedW.toDouble() / imgW.toDouble()
+    val decodedH = (imgH * scaleRatio).toLong().coerceAtLeast(1L)
+    val estimatedFullBytes = decodedW.toLong() * decodedH * 2L
+    return (estimatedFullBytes + 4L * 1024L * 1024L)
+        .coerceIn(32L * 1024L * 1024L, MAX_COMIC_RAM_CACHE_BYTES)
 }
 
 private sealed interface ComicLoadState {
@@ -1104,7 +1360,7 @@ private sealed interface ComicLoadState {
  * (e.g. 1450x15900 or 1450x65000) using BitmapRegionDecoder + RGB_565 +
  * per-tile disk cache + prioritized prefetch queue + bookmarks.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalCoroutinesApi::class)
 @Composable
 private fun TallComicImagePage(
     post: Rule34Post,
@@ -1143,7 +1399,7 @@ private fun TallComicImagePage(
         loadState = ComicLoadState.Downloading(null)
         val url = post.fileUrl.ifBlank { post.sampleUrl.ifBlank { post.previewUrl } }
         if (url.isBlank()) {
-            loadState = ComicLoadState.Error("Нет ссылки на изображение")
+            loadState = ComicLoadState.Error(context.getString(R.string.viewer_no_image_url))
             return@LaunchedEffect
         }
 
@@ -1205,57 +1461,81 @@ private fun TallComicImagePage(
 
         val session = withContext(Dispatchers.IO) {
             runCatching {
-                val decoder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    BitmapRegionDecoder.newInstance(file.absolutePath)
-                } else {
-                    @Suppress("DEPRECATION")
-                    BitmapRegionDecoder.newInstance(file.absolutePath, false)
-                }
-
-                val imgW = decoder.width
-                val imgH = decoder.height
-                if (imgW <= 0 || imgH <= 0) {
-                    decoder.recycle()
-                    return@runCatching null
-                }
-
-                // Keep decoded tile width matched to screen width for sharp text & fast decode
                 val targetDecodeWidth = screenWidthPx.coerceAtLeast(1080)
-                var sampleSize = 1
-                while (imgW / (sampleSize * 2) >= targetDecodeWidth) {
-                    sampleSize *= 2
-                }
+                val cachedMeta = readTileMeta(tilesDir)
+                val canSkipDecoder = cachedMeta != null &&
+                    cachedMeta.targetWidthPx == targetDecodeWidth &&
+                    cachedMeta.imgW > 0 && cachedMeta.imgH > 0
 
-                // Smaller tiles decode much faster and avoid long black pauses while scrolling
-                val tileHeightSrc = (imgW * 0.8f).toInt().coerceIn(640, 1200)
-                val tiles = buildList {
-                    var y = 0
-                    while (y < imgH) {
-                        val h = minOf(tileHeightSrc, imgH - y)
-                        add(ComicTileSpec(topPx = y, heightPx = h))
-                        y += h
+                val created = if (canSkipDecoder && cachedMeta != null) {
+                    val tiles = buildComicTiles(cachedMeta.imgW, cachedMeta.imgH)
+                    if (tiles.size == cachedMeta.tileCount) {
+                        val cacheBudgetBytes = estimateComicCacheBudgetBytes(
+                            cachedMeta.imgW,
+                            cachedMeta.imgH,
+                            cachedMeta.sampleSize,
+                            targetDecodeWidth
+                        )
+                        val fastSession = ComicRegionSession(
+                            sourceFile = file,
+                            decoder = null,
+                            tilesDir = tilesDir,
+                            imageWidth = cachedMeta.imgW,
+                            imageHeight = cachedMeta.imgH,
+                            sampleSize = cachedMeta.sampleSize,
+                            targetWidthPx = targetDecodeWidth,
+                            tiles = tiles,
+                            ramCacheBudgetBytes = cacheBudgetBytes
+                        )
+                        if (fastSession.hasAllDiskTiles) fastSession else null
+                    } else null
+                } else null
+
+                val readySession = created ?: run {
+                    // Metadata changed (e.g., upgraded version or different screen width): clear stale tiles
+                    if (cachedMeta != null && cachedMeta.targetWidthPx != targetDecodeWidth) {
+                        tilesDir.deleteRecursively()
                     }
-                }
-                // Size RAM cache to fit the entire story in memory, capped at 500 MB
-                val decodedW = (imgW / sampleSize).coerceAtLeast(1)
-                val decodedH = (imgH / sampleSize).coerceAtLeast(1)
-                val estimatedFullBytes = decodedW.toLong() * decodedH.toLong() * 2L
-                val cacheBudgetBytes = (estimatedFullBytes + 4L * 1024L * 1024L)
-                    .coerceIn(32L * 1024L * 1024L, MAX_COMIC_RAM_CACHE_BYTES)
+                    val decoder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        BitmapRegionDecoder.newInstance(file.absolutePath)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        BitmapRegionDecoder.newInstance(file.absolutePath, false)
+                    }
 
-                val created = ComicRegionSession(
-                    decoder = decoder,
-                    tilesDir = tilesDir,
-                    imageWidth = imgW,
-                    imageHeight = imgH,
-                    sampleSize = sampleSize,
-                    tiles = tiles,
-                    ramCacheBudgetBytes = cacheBudgetBytes
-                )
+                    val imgW = decoder.width
+                    val imgH = decoder.height
+                    if (imgW <= 0 || imgH <= 0) {
+                        decoder.recycle()
+                        return@runCatching null
+                    }
+
+                    var sampleSize = 1
+                    while (imgW / (sampleSize * 2) >= targetDecodeWidth) {
+                        sampleSize *= 2
+                    }
+
+                    val tiles = buildComicTiles(imgW, imgH)
+                    val cacheBudgetBytes = estimateComicCacheBudgetBytes(
+                        imgW, imgH, sampleSize, targetDecodeWidth
+                    )
+                    ComicRegionSession(
+                        sourceFile = file,
+                        decoder = decoder,
+                        tilesDir = tilesDir,
+                        imageWidth = imgW,
+                        imageHeight = imgH,
+                        sampleSize = sampleSize,
+                        targetWidthPx = targetDecodeWidth,
+                        tiles = tiles,
+                        ramCacheBudgetBytes = cacheBudgetBytes
+                    )
+                }
+
                 // Immediately warm the first two visible tiles so frame 0 renders right away
-                created.decodeTile(0)
-                if (tiles.size > 1) created.decodeTile(1)
-                created
+                readySession.decodeTile(0)
+                if (readySession.tiles.size > 1) readySession.decodeTile(1)
+                readySession
             }.getOrNull()
         }
 
@@ -1332,14 +1612,14 @@ private fun TallComicImagePage(
                             modifier = Modifier.size(48.dp)
                         )
                         Text(
-                            text = "Открываем историю… ${(s.progress * 100).toInt()}%",
+                            text = stringResource(R.string.viewer_opening_story, (s.progress * 100).toInt()),
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White.copy(alpha = 0.9f)
                         )
                     } else {
                         ContainedLoadingIndicator()
                         Text(
-                            text = "Загружаем оригинал (${post.width}×${post.height})…",
+                            text = stringResource(R.string.viewer_loading_original, post.width, post.height),
                             style = MaterialTheme.typography.titleSmall,
                             color = Color.White.copy(alpha = 0.85f)
                         )
@@ -1355,42 +1635,74 @@ private fun TallComicImagePage(
                         session.getCachedTile(1)?.let { put(1, it) }
                     }
                 }
+                val previewBitmaps = remember(session) {
+                    mutableStateMapOf<Int, Bitmap>()
+                }
 
-                // Track current visible tile indices cleanly
-                var visibleIndices by remember(session) { mutableStateOf(listOf(0, 1).filter { it < session.tiles.size }) }
+                val visibleIndicesFlow = remember(session) {
+                    MutableStateFlow(listOf(0, 1).filter { it < session.tiles.size })
+                }
+                val scrollWakeupVersion = remember(session) {
+                    MutableStateFlow(0L)
+                }
+                val inFlight = remember(session) {
+                    ConcurrentHashMap.newKeySet<Int>()
+                }
+
+                // Track current visible tile indices cleanly and wake all workers immediately on scroll
                 LaunchedEffect(listState, session) {
                     snapshotFlow {
                         listState.layoutInfo.visibleItemsInfo.map { it.index }
-                    }.collect { indices ->
-                        if (indices.isNotEmpty()) {
-                            visibleIndices = indices
+                    }
+                        .distinctUntilChanged()
+                        .collect { indices ->
+                            if (indices.isNotEmpty()) {
+                                visibleIndicesFlow.value = indices
+                                scrollWakeupVersion.value = scrollWakeupVersion.value + 1L
+                            }
+                        }
+                }
+
+                // Dedicated low-priority JPEG disk writer so decoding never blocks on compress()
+                LaunchedEffect(session) {
+                    val writerDispatcher = Dispatchers.IO.limitedParallelism(1)
+                    withContext(writerDispatcher) {
+                        for ((idx, bmp) in session.diskWriteChannel) {
+                            session.writeTileToDiskSync(idx, bmp)
                         }
                     }
                 }
 
-                // Single prioritized decode + full-story prefetch worker:
-                // 1. Currently visible tiles first (closest to viewport center)
-                // 2. Forward tiles all the way to end (if full story fits in <= 500 MB budget)
-                // 3. Earlier tiles back to top so jumping anywhere in the story is instantaneous
+                // Single-pass lightweight preview strip when disk tiles are still missing
+                LaunchedEffect(session) {
+                    if (!session.hasAllDiskTiles) {
+                        withContext(Dispatchers.IO) {
+                            session.generatePreviewStrip { idx, previewBmp ->
+                                scope.launch(Dispatchers.Main) {
+                                    if (tileBitmaps[idx] == null) {
+                                        previewBitmaps[idx] = previewBmp
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Parallel fast disk readers (lock-free) + 1 prioritized region decoder/slicer
                 LaunchedEffect(session) {
                     val fullPreload = session.fitsEntireStoryInRam
-                    while (true) {
-                        val visible = visibleIndices
+
+                    fun buildPriorityOrder(visible: List<Int>): List<Int> {
                         val firstVis = visible.firstOrNull() ?: 0
                         val lastVis = visible.lastOrNull() ?: firstVis
                         val center = (firstVis + lastVis) / 2
-
-                        val priority = buildList {
+                        return buildList {
                             addAll(visible.sortedBy { abs(it - center) })
                             if (fullPreload) {
-                                for (idx in (lastVis + 1)..session.tiles.lastIndex) {
-                                    add(idx)
-                                }
-                                for (idx in (firstVis - 1) downTo 0) {
-                                    add(idx)
-                                }
+                                for (idx in (lastVis + 1)..session.tiles.lastIndex) add(idx)
+                                for (idx in (firstVis - 1) downTo 0) add(idx)
                             } else {
-                                for (d in 1..10) {
+                                for (d in 1..12) {
                                     val next = lastVis + d
                                     if (next in session.tiles.indices) add(next)
                                 }
@@ -1400,6 +1712,48 @@ private fun TallComicImagePage(
                                 }
                             }
                         }
+                    }
+
+                    // 2 parallel lock-free workers for already-cached disk JPEG tiles
+                    repeat(2) {
+                        launch(Dispatchers.IO) {
+                            while (true) {
+                                val seenVersion = scrollWakeupVersion.value
+                                val visible = visibleIndicesFlow.value
+                                val priority = buildPriorityOrder(visible)
+                                var claimedIdx: Int? = null
+                                for (idx in priority) {
+                                    if (session.isOnDisk(idx) && session.getCachedTile(idx) == null && inFlight.add(idx)) {
+                                        claimedIdx = idx
+                                        break
+                                    }
+                                }
+                                if (claimedIdx != null) {
+                                    try {
+                                        val bmp = session.decodeDiskTile(claimedIdx)
+                                        if (bmp != null && !bmp.isRecycled) {
+                                            withContext(Dispatchers.Main) {
+                                                tileBitmaps[claimedIdx] = bmp
+                                                previewBitmaps.remove(claimedIdx)
+                                            }
+                                        }
+                                    } finally {
+                                        inFlight.remove(claimedIdx)
+                                    }
+                                } else {
+                                    scrollWakeupVersion.first { it != seenVersion }
+                                }
+                            }
+                        }
+                    }
+
+                    // Primary prioritized decoder + background disk pre-slicer for remaining tiles
+                    while (true) {
+                        val seenVersion = scrollWakeupVersion.value
+                        val visible = visibleIndicesFlow.value
+                        val firstVis = visible.firstOrNull() ?: 0
+                        val lastVis = visible.lastOrNull() ?: firstVis
+                        val priority = buildPriorityOrder(visible)
 
                         var nextToDecode: Int? = null
                         for (idx in priority) {
@@ -1407,13 +1761,33 @@ private fun TallComicImagePage(
                                 val cached = session.getCachedTile(idx)
                                 if (cached != null) {
                                     tileBitmaps[idx] = cached
-                                } else if (nextToDecode == null) {
+                                    previewBitmaps.remove(idx)
+                                } else if (nextToDecode == null && inFlight.add(idx)) {
                                     nextToDecode = idx
                                 }
                             }
                         }
 
-                        // Only drop Compose references when the story exceeds the 500 MB RAM budget
+                        // Background slice any remaining tiles not yet saved to disk so future reads are instant
+                        var sliceOnlyIdx: Int? = null
+                        if (nextToDecode == null && !session.hasAllDiskTiles) {
+                            for (idx in (lastVis + 1)..session.tiles.lastIndex) {
+                                if (!session.isOnDisk(idx) && inFlight.add(idx)) {
+                                    sliceOnlyIdx = idx
+                                    break
+                                }
+                            }
+                            if (sliceOnlyIdx == null) {
+                                for (idx in 0 until firstVis) {
+                                    if (!session.isOnDisk(idx) && inFlight.add(idx)) {
+                                        sliceOnlyIdx = idx
+                                        break
+                                    }
+                                }
+                            }
+                        }
+
+                        // Only trim Compose references when the story exceeds the 500 MB RAM budget
                         if (!fullPreload) {
                             val keepMin = firstVis - 10
                             val keepMax = lastVis + 16
@@ -1421,16 +1795,21 @@ private fun TallComicImagePage(
                             staleKeys.forEach { tileBitmaps.remove(it) }
                         }
 
-                        if (nextToDecode != null) {
-                            val targetIdx = nextToDecode
-                            val bmp = withContext(Dispatchers.IO) {
-                                session.decodeTile(targetIdx)
-                            }
-                            if (bmp != null && !bmp.isRecycled) {
-                                tileBitmaps[targetIdx] = bmp
+                        val targetIdx = nextToDecode ?: sliceOnlyIdx
+                        if (targetIdx != null) {
+                            try {
+                                val bmp = withContext(Dispatchers.IO) {
+                                    session.decodeTile(targetIdx)
+                                }
+                                if (bmp != null && !bmp.isRecycled && nextToDecode != null) {
+                                    tileBitmaps[targetIdx] = bmp
+                                    previewBitmaps.remove(targetIdx)
+                                }
+                            } finally {
+                                inFlight.remove(targetIdx)
                             }
                         } else {
-                            delay(120)
+                            scrollWakeupVersion.first { it != seenVersion }
                         }
                     }
                 }
@@ -1442,21 +1821,25 @@ private fun TallComicImagePage(
                     }
                 }
 
-                // Report current reading snapshot up to top-bar Bookmark button
-                LaunchedEffect(listState, session, progressPercent) {
+                // Report current reading snapshot up to top-bar Bookmark button without restarting on every %
+                LaunchedEffect(listState, session) {
                     snapshotFlow {
-                        Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, progressPercent)
-                    }.collect { (tileIdx, scrollOff, pct) ->
-                        onPositionChanged(
-                            ComicBookmark(
-                                postId = post.id,
-                                tileIndex = tileIdx,
-                                scrollOffsetPx = scrollOff,
-                                progressPercent = pct,
-                                totalTiles = session.tiles.size
-                            )
-                        )
+                        val lastIdx = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                        val pct = if (session.tiles.isEmpty()) 0 else (((lastIdx + 1) * 100) / session.tiles.size).coerceIn(0, 100)
+                        Triple(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, pct)
                     }
+                        .distinctUntilChanged()
+                        .collect { (tileIdx, scrollOff, pct) ->
+                            onPositionChanged(
+                                ComicBookmark(
+                                    postId = post.id,
+                                    tileIndex = tileIdx,
+                                    scrollOffsetPx = scrollOff,
+                                    progressPercent = pct,
+                                    totalTiles = session.tiles.size
+                                )
+                            )
+                        }
                 }
 
                 LazyColumn(
@@ -1472,9 +1855,13 @@ private fun TallComicImagePage(
                 ) {
                     itemsIndexed(
                         items = session.tiles,
-                        key = { index, _ -> "${post.id}_tile_$index" }
+                        key = { index, _ -> "${post.id}_tile_$index" },
+                        contentType = { _, _ -> "comic_tile" }
                     ) { index, spec ->
                         val bmp = tileBitmaps[index] ?: session.getCachedTile(index)
+                        val preview = if (bmp == null) {
+                            previewBitmaps[index] ?: session.getPreviewTile(index)
+                        } else null
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1483,11 +1870,14 @@ private fun TallComicImagePage(
                             contentAlignment = Alignment.Center
                         ) {
                             if (bmp != null && !bmp.isRecycled) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = "Фрагмент ${index + 1} поста #${post.id}",
-                                    contentScale = ContentScale.FillWidth,
-                                    modifier = Modifier.fillMaxSize()
+                                ComicTileBitmapImage(
+                                    bitmap = bmp,
+                                    contentDescription = stringResource(R.string.cd_story_tile, index + 1, post.id)
+                                )
+                            } else if (preview != null && !preview.isRecycled) {
+                                ComicTileBitmapImage(
+                                    bitmap = preview,
+                                    contentDescription = stringResource(R.string.cd_story_tile, index + 1, post.id)
                                 )
                             } else {
                                 CircularProgressIndicator(
@@ -1573,7 +1963,7 @@ private fun TallComicImagePage(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Text(
-                                            text = "К закладке • ${bookmark.progressPercent}%",
+                                            text = stringResource(R.string.viewer_jump_bookmark, bookmark.progressPercent),
                                             style = MaterialTheme.typography.labelLarge,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer
                                         )
@@ -1585,7 +1975,7 @@ private fun TallComicImagePage(
                                 ) {
                                     Icon(
                                         Icons.Rounded.Close,
-                                        contentDescription = "Скрыть",
+                                        contentDescription = stringResource(R.string.action_hide),
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -1615,7 +2005,7 @@ private fun TallComicImagePage(
                             .size(Size(screenWidthPx, Dimension.Undefined))
                             .crossfade(200)
                             .build(),
-                        contentDescription = "Пост #${post.id}",
+                        contentDescription = stringResource(R.string.cd_regular_post, post.id),
                         contentScale = ContentScale.FillWidth,
                         modifier = Modifier.fillMaxWidth(),
                         loading = {
@@ -1635,7 +2025,7 @@ private fun TallComicImagePage(
                                     .height(420.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Не удалось загрузить изображение", color = Color.White.copy(alpha = 0.75f))
+                                Text(stringResource(R.string.viewer_image_error), color = Color.White.copy(alpha = 0.75f))
                             }
                         }
                     )
@@ -1661,12 +2051,26 @@ private fun TallComicImagePage(
                     ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Повторить")
+                        Text(stringResource(R.string.action_retry))
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ComicTileBitmapImage(
+    bitmap: Bitmap,
+    contentDescription: String
+) {
+    val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
+    Image(
+        bitmap = imageBitmap,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.FillWidth,
+        modifier = Modifier.fillMaxSize()
+    )
 }
 
 private fun trimComicCache(dir: File, maxBytes: Long, keepFile: File) {
@@ -1754,7 +2158,7 @@ private fun ZoomableImagePage(
                 .data(url)
                 .crossfade(250)
                 .build(),
-            contentDescription = "Пост #${post.id}",
+            contentDescription = stringResource(R.string.cd_regular_post, post.id),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
@@ -1781,7 +2185,7 @@ private fun ZoomableImagePage(
                             tint = Color.White.copy(alpha = 0.7f),
                             modifier = Modifier.size(48.dp)
                         )
-                        Text("Не удалось загрузить изображение", color = Color.White.copy(alpha = 0.75f))
+                        Text(stringResource(R.string.viewer_image_error), color = Color.White.copy(alpha = 0.75f))
                     }
                 }
             }
@@ -1916,7 +2320,11 @@ private fun VideoViewerPage(
         val target = (exoPlayer.currentPosition + deltaMs).coerceIn(0L, maxPos)
         exoPlayer.seekTo(target)
         positionMs = target
-        seekFeedback = if (deltaMs < 0) "${deltaMs / 1000}с" else "+${deltaMs / 1000}с"
+        seekFeedback = if (deltaMs < 0) {
+            context.getString(R.string.viewer_seek_seconds_neg, (deltaMs / 1000).toInt())
+        } else {
+            context.getString(R.string.viewer_seek_seconds_pos, (deltaMs / 1000).toInt())
+        }
     }
 
     fun togglePlayPause() {
@@ -1980,7 +2388,7 @@ private fun VideoViewerPage(
                             modifier = Modifier.size(36.dp)
                         )
                         Text(
-                            text = "Не удалось воспроизвести видео",
+                            text = stringResource(R.string.viewer_video_error),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1995,7 +2403,7 @@ private fun VideoViewerPage(
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Повторить")
+                            Text(stringResource(R.string.action_retry))
                         }
                     }
                 }
@@ -2019,7 +2427,7 @@ private fun VideoViewerPage(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
+                            contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(36.dp)
                         )
@@ -2127,7 +2535,7 @@ private fun VideoViewerPage(
                             ) {
                                 Icon(
                                     Icons.Rounded.Replay5,
-                                    contentDescription = "Назад 5 сек",
+                                    contentDescription = stringResource(R.string.cd_rewind_5),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -2138,7 +2546,7 @@ private fun VideoViewerPage(
                             ) {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = "Пауза / Воспроизвести",
+                                    contentDescription = stringResource(R.string.cd_play_pause),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -2149,7 +2557,7 @@ private fun VideoViewerPage(
                             ) {
                                 Icon(
                                     Icons.Rounded.Forward5,
-                                    contentDescription = "Вперёд 5 сек",
+                                    contentDescription = stringResource(R.string.cd_forward_5),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -2184,7 +2592,7 @@ private fun VideoViewerPage(
                                 ) {
                                     Icon(
                                         Icons.Rounded.Speed,
-                                        contentDescription = "Скорость",
+                                        contentDescription = stringResource(R.string.cd_speed),
                                         tint = if (playbackSpeed != 1f) {
                                             MaterialTheme.colorScheme.onTertiaryContainer
                                         } else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2207,7 +2615,7 @@ private fun VideoViewerPage(
                             ) {
                                 Icon(
                                     imageVector = if (isLooping) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                    contentDescription = "Повтор",
+                                    contentDescription = stringResource(R.string.cd_loop),
                                     tint = if (isLooping) {
                                         MaterialTheme.colorScheme.primary
                                     } else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2226,7 +2634,7 @@ private fun VideoViewerPage(
                                     } else {
                                         Icons.AutoMirrored.Rounded.VolumeUp
                                     },
-                                    contentDescription = "Звук",
+                                    contentDescription = stringResource(R.string.cd_sound),
                                     tint = if (isMuted) {
                                         MaterialTheme.colorScheme.error
                                     } else MaterialTheme.colorScheme.onSurface,

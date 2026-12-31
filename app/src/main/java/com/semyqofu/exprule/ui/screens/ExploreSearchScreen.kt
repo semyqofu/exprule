@@ -57,9 +57,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.SavedCollection
 import com.semyqofu.exprule.data.model.TagSuggestion
 import com.semyqofu.exprule.ui.ExpruleUiState
@@ -102,7 +104,7 @@ fun ExploreSearchScreen(
             .padding(horizontal = MdSpacing.md)
     ) {
         Text(
-            text = "Поиск по тегам",
+            text = stringResource(R.string.search_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = MdSpacing.xs, bottom = MdSpacing.sm)
@@ -119,7 +121,9 @@ fun ExploreSearchScreen(
                 onValueChange = onSearchInputChange,
                 placeholder = {
                     Text(
-                        if (excludeMode) "Исключить тег (-tag)..." else "Введи тег или несколько через пробел...",
+                        stringResource(
+                            if (excludeMode) R.string.search_placeholder_exclude else R.string.search_placeholder_include
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -134,7 +138,7 @@ fun ExploreSearchScreen(
                 trailingIcon = {
                     if (state.searchInput.isNotEmpty()) {
                         IconButton(onClick = { onSearchInputChange("") }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Очистить")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
                         }
                     }
                 },
@@ -181,7 +185,9 @@ fun ExploreSearchScreen(
             ) {
                 Icon(
                     imageVector = if (excludeMode) Icons.Rounded.Remove else Icons.Rounded.Add,
-                    contentDescription = if (excludeMode) "Режим исключения (-)" else "Режим включения (+)"
+                    contentDescription = stringResource(
+                        if (excludeMode) R.string.cd_exclude_mode else R.string.cd_include_mode
+                    )
                 )
             }
         }
@@ -207,7 +213,7 @@ fun ExploreSearchScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Активные теги (нажми чтобы переключить +/-)",
+                            text = stringResource(R.string.search_active_tags_hint),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -238,7 +244,7 @@ fun ExploreSearchScreen(
                                 trailingIcon = {
                                     Icon(
                                         Icons.Rounded.Close,
-                                        contentDescription = "Убрать",
+                                        contentDescription = stringResource(R.string.action_remove),
                                         modifier = Modifier
                                             .size(18.dp)
                                             .clickable { onRemoveActiveTag(tag) }
@@ -254,7 +260,7 @@ fun ExploreSearchScreen(
                     ) {
                         Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(MdSpacing.xs))
-                        Text("Показать ленту")
+                        Text(stringResource(R.string.search_show_feed))
                     }
                 }
             }
@@ -271,7 +277,7 @@ fun ExploreSearchScreen(
             if (state.suggestions.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Подсказки тегов",
+                        text = stringResource(R.string.search_suggestions_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(vertical = MdSpacing.xxs)
@@ -289,7 +295,7 @@ fun ExploreSearchScreen(
                 // Quick Starter Tags
                 item {
                     SectionHeader(
-                        title = "Быстрые теги",
+                        title = stringResource(R.string.search_quick_tags_title),
                         icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     )
                     FlowRow(
@@ -317,7 +323,7 @@ fun ExploreSearchScreen(
                 if (state.collections.isNotEmpty()) {
                     item {
                         SectionHeader(
-                            title = "Коллекции и пресеты",
+                            title = stringResource(R.string.search_collections_title),
                             icon = { Icon(Icons.Rounded.Bookmarks, contentDescription = null, modifier = Modifier.size(18.dp)) }
                         )
                     }
@@ -335,9 +341,16 @@ fun ExploreSearchScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
+                                val displayName = when (col.id) {
+                                    "preset_highres" -> stringResource(R.string.preset_highres)
+                                    "preset_animated" -> stringResource(R.string.preset_animated)
+                                    "preset_safe" -> stringResource(R.string.preset_safe)
+                                    "preset_video" -> stringResource(R.string.preset_video)
+                                    else -> col.name
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = col.name,
+                                        text = displayName,
                                         style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -352,7 +365,7 @@ fun ExploreSearchScreen(
                                 IconButton(onClick = { onDeleteCollection(col.id) }) {
                                     Icon(
                                         Icons.Rounded.DeleteOutline,
-                                        contentDescription = "Удалить коллекцию",
+                                        contentDescription = stringResource(R.string.cd_delete_collection),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -371,11 +384,11 @@ fun ExploreSearchScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             SectionHeader(
-                                title = "Недавние запросы",
+                                title = stringResource(R.string.search_history_title),
                                 icon = { Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(18.dp)) }
                             )
                             TextButton(onClick = onClearHistory) {
-                                Text("Очистить")
+                                Text(stringResource(R.string.action_clear))
                             }
                         }
                     }
@@ -414,7 +427,7 @@ fun ExploreSearchScreen(
                                 IconButton(onClick = { onRemoveHistory(item) }) {
                                     Icon(
                                         Icons.Rounded.Close,
-                                        contentDescription = "Удалить",
+                                        contentDescription = stringResource(R.string.action_delete),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -463,7 +476,7 @@ private fun SuggestionRow(
                 )
                 suggestion.count?.let { cnt ->
                     Text(
-                        text = formatCount(cnt) + " постов",
+                        text = stringResource(R.string.search_posts_count, formatCount(cnt)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -474,7 +487,7 @@ private fun SuggestionRow(
                 shape = CircleShape,
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Добавить тег", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.cd_add_tag), modifier = Modifier.size(18.dp))
             }
             FilledTonalIconButton(
                 onClick = onExclude,
@@ -485,7 +498,7 @@ private fun SuggestionRow(
                 ),
                 modifier = Modifier.size(36.dp)
             ) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Исключить тег", modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.cd_exclude_tag), modifier = Modifier.size(18.dp))
             }
         }
     }

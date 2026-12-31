@@ -31,8 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.semyqofu.exprule.R
 import com.semyqofu.exprule.data.model.Rule34Post
 import com.semyqofu.exprule.ui.ExpruleUiState
 import com.semyqofu.exprule.ui.components.ExpruleMascotLogo
@@ -65,7 +67,7 @@ fun FavoritesScreen(
                 horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)
             ) {
                 Text(
-                    text = "Избранное",
+                    text = stringResource(R.string.favorites_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -85,7 +87,13 @@ fun FavoritesScreen(
             FilterChip(
                 selected = state.favoritesSortByScore,
                 onClick = onToggleSort,
-                label = { Text(if (state.favoritesSortByScore) "По рейтингу" else "Недавние") },
+                label = {
+                    Text(
+                        stringResource(
+                            if (state.favoritesSortByScore) R.string.favorites_sort_score else R.string.favorites_sort_recent
+                        )
+                    )
+                },
                 leadingIcon = {
                     Icon(Icons.Rounded.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
                 },
@@ -97,12 +105,12 @@ fun FavoritesScreen(
             OutlinedTextField(
                 value = state.favoritesQuery,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Фильтр по тегам или ID...") },
+                placeholder = { Text(stringResource(R.string.favorites_filter_placeholder)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.favoritesQuery.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Очистить")
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
                         }
                     }
                 },
@@ -133,12 +141,12 @@ fun FavoritesScreen(
                     ) {
                         ExpruleMascotLogo(size = 88.dp)
                         Text(
-                            text = "Избранное пока пусто",
+                            text = stringResource(R.string.favorites_empty_title),
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Нажми на сердечко в ленте или в полноэкранном просмотрщике — посты сохранятся локально и будут доступны быстро.",
+                            text = stringResource(R.string.favorites_empty_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -155,7 +163,7 @@ fun FavoritesScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "По запросу «${state.favoritesQuery}» ничего не найдено в избранном",
+                        text = stringResource(R.string.favorites_no_match, state.favoritesQuery),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center

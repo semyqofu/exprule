@@ -1,4 +1,270 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Exprule</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_feed">Feed</string>
+    <string name="tab_explore">Search</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common Actions -->
+    <string name="action_open">Open</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_add">Add</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_back">Back</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_share">Share</string>
+    <string name="action_download">Download</string>
+    <string name="action_downloaded">Downloaded</string>
+    <string name="action_unknown">unknown</string>
+
+    <!-- Theme Palettes & Modes -->
+    <string name="palette_cookie_mint">Cookie</string>
+    <string name="palette_sky_ocean">Sky</string>
+    <string name="palette_berry_pop">Berry</string>
+    <string name="palette_amber_glow">Amber</string>
+
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <!-- App Language -->
+    <string name="language_title">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_en">English</string>
+    <string name="language_ru">Русский</string>
+
+    <!-- Feed Sort / Rating / Media Filters -->
+    <string name="sort_newest">New</string>
+    <string name="sort_top">Top</string>
+    <string name="sort_updated">Updated</string>
+    <string name="sort_random">Random</string>
+
+    <string name="rating_all">All</string>
+    <string name="rating_safe">Safe</string>
+    <string name="rating_questionable">Quest.</string>
+    <string name="rating_explicit">Explicit</string>
+
+    <string name="media_all">All</string>
+    <string name="media_images">Images</string>
+    <string name="media_stories">Stories</string>
+    <string name="media_animated">GIF / Anim.</string>
+    <string name="media_video">Video</string>
+
+    <!-- Default Preset Collections -->
+    <string name="preset_highres">High-Res Picks</string>
+    <string name="preset_animated">Animations &amp; GIFs</string>
+    <string name="preset_safe">Safe Feed</string>
+    <string name="preset_video">Video Clips</string>
+
+    <!-- ViewModel Snackbars & Errors -->
+    <string name="msg_api_connected">API connected! Welcome to Exprule</string>
+    <string name="msg_api_verify_failed">Failed to verify API credentials</string>
+    <string name="msg_api_logged_out">Signed out from API</string>
+    <string name="msg_feed_load_failed">Failed to load feed</string>
+    <string name="msg_collection_saved">Collection “%1$s” saved</string>
+    <string name="msg_favorite_added">Added to favorites</string>
+    <string name="msg_favorite_removed">Removed from favorites</string>
+    <string name="msg_saved_file">Saved: %1$s</string>
+    <string name="msg_download_error">Download error: %1$s</string>
+    <string name="msg_share_prepare_error">Failed to prepare file: %1$s</string>
+    <string name="msg_blacklist_added">Tag “%1$s” added to blacklist</string>
+    <string name="msg_cache_cleared">Image cache cleared</string>
+    <string name="share_post_chooser">Share post #%1$d</string>
+
+    <!-- API & Download Errors -->
+    <string name="err_api_rejected">API rejected credentials (HTTP %1$d). Check your User ID and API Key.</string>
+    <string name="err_api_server">Rule34 server error (HTTP %1$d)</string>
+    <string name="err_api_auth_required">Rule34 API requires a valid User ID and API Key. Get them in Account → Options on rule34.xxx.</string>
+    <string name="err_api_unexpected">Unexpected API response. API Key login may be required.</string>
+    <string name="err_api_empty_fields">Fill in both fields: User ID and API Key.</string>
+    <string name="err_dl_no_url">Missing file URL</string>
+    <string name="err_dl_empty_body">Empty server response</string>
+    <string name="err_dl_mediastore">Failed to create gallery entry</string>
+    <string name="err_dl_stream">Failed to open output stream</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_title">Rule34 API Login</string>
+    <string name="auth_description">Rule34 API requires your personal User ID and API Key from account options. Credentials are stored locally in encrypted storage on this device.</string>
+    <string name="auth_help_title">Where to find keys?</string>
+    <string name="auth_help_steps">1. Sign in on rule34.xxx and open Account → Options\n2. Scroll down to API Access Credentials\n3. Copy the entire string (&amp;api_key=…&amp;user_id=…) and tap “Smart paste” below!</string>
+    <string name="auth_smart_paste">Smart paste</string>
+    <string name="auth_open_site">Open site</string>
+    <string name="auth_notice_detected">User ID and API Key detected automatically!</string>
+    <string name="auth_notice_pasted_both">Credentials pasted from clipboard!</string>
+    <string name="auth_notice_pasted_one">Pasted from clipboard</string>
+    <string name="auth_notice_clipboard_empty">Clipboard is empty</string>
+    <string name="auth_user_id_placeholder">Example: 1234567</string>
+    <string name="auth_api_key_placeholder">Paste API Key or full string from the site</string>
+    <string name="auth_toggle_key_visibility">Show or hide key</string>
+    <string name="auth_checking">Verifying credentials…</string>
+    <string name="auth_submit">Verify &amp; Sign in</string>
+    <string name="auth_skip">Skip for now (offline / no keys)</string>
+
+    <!-- Post Grid Card -->
+    <string name="cd_story_post">Story #%1$d</string>
+    <string name="cd_regular_post">Post #%1$d</string>
+    <string name="cd_downloaded">Downloaded</string>
+    <string name="cd_favorite_add">Add to favorites</string>
+    <string name="cd_favorite_remove">Remove from favorites</string>
+    <string name="cd_has_bookmark">Bookmarked</string>
+    <string name="badge_story">Story</string>
+
+    <!-- Feed Screen -->
+    <string name="feed_search_placeholder">Search Rule34 tags…</string>
+    <string name="cd_search_tags">Search tags</string>
+    <string name="cd_privacy_blur">Quick blur</string>
+    <string name="cd_grid_layout">Grid layout</string>
+    <string name="cd_remove_tag">Remove tag</string>
+    <string name="feed_loading">Loading feed…</string>
+    <string name="feed_auth_needed_title">API login required</string>
+    <string name="feed_auth_needed_desc">Enter your User ID and API Key from Rule34 account options to load the feed.</string>
+    <string name="feed_auth_button">Enter API keys</string>
+    <string name="feed_error_title">Failed to load</string>
+    <string name="feed_empty_title">Nothing found</string>
+    <string name="feed_empty_tags_desc">No posts found for “%1$s”. Try changing filters or tags.</string>
+    <string name="feed_empty_default_desc">Pull down to refresh the feed or sign in via API.</string>
+    <string name="feed_clear_tags">Reset tags</string>
+    <string name="cd_scroll_top">Scroll to top</string>
+    <string name="cd_random_post">Random post</string>
+    <string name="dialog_save_collection_title">Save collection</string>
+    <string name="dialog_save_collection_tags">Tags: %1$s</string>
+    <string name="dialog_save_collection_label">Collection name</string>
+
+    <!-- Explore Search Screen -->
+    <string name="search_title">Tag Search</string>
+    <string name="search_placeholder_include">Enter one or more space-separated tags…</string>
+    <string name="search_placeholder_exclude">Exclude tag (-tag)…</string>
+    <string name="cd_exclude_mode">Exclude mode (-)</string>
+    <string name="cd_include_mode">Include mode (+)</string>
+    <string name="search_active_tags_hint">Active tags (tap to toggle +/-)</string>
+    <string name="search_show_feed">Show feed</string>
+    <string name="search_suggestions_title">Tag suggestions</string>
+    <string name="search_quick_tags_title">Quick tags</string>
+    <string name="search_collections_title">Collections &amp; presets</string>
+    <string name="cd_delete_collection">Delete collection</string>
+    <string name="search_history_title">Recent searches</string>
+    <string name="search_posts_count">%1$s posts</string>
+    <string name="cd_add_tag">Include tag</string>
+    <string name="cd_exclude_tag">Exclude tag</string>
+
+    <!-- Favorites Screen -->
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_sort_score">By score</string>
+    <string name="favorites_sort_recent">Recent</string>
+    <string name="favorites_filter_placeholder">Filter by tags or ID…</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_desc">Tap the heart on any post in the feed or viewer to save it locally for quick access.</string>
+    <string name="favorites_no_match">Nothing in favorites matches “%1$s”</string>
+
+    <!-- Fullscreen Viewer & Story Reader -->
+    <string name="viewer_story_hd_badge">Strip • HD</string>
+    <string name="viewer_wait_story_load">Wait for the story to finish loading</string>
+    <string name="viewer_bookmark_removed">Bookmark removed</string>
+    <string name="viewer_bookmark_saved">Bookmark saved (%1$d%%)</string>
+    <string name="viewer_bookmark_updated">Bookmark updated (%1$d%%)</string>
+    <string name="cd_bookmark_update_or_remove">Update or remove bookmark</string>
+    <string name="cd_bookmark_add">Add bookmark</string>
+    <string name="viewer_hd_on">Original quality (HD)</string>
+    <string name="viewer_hd_off">Compressed sample</string>
+    <string name="cd_hd_original">HD Original</string>
+    <string name="viewer_slideshow_on">Slideshow started</string>
+    <string name="viewer_slideshow_off">Slideshow stopped</string>
+    <string name="cd_slideshow">Slideshow</string>
+    <string name="cd_favorite">Favorite</string>
+    <string name="cd_info_tags">Tags &amp; info</string>
+    <string name="viewer_post_title">Post #%1$d</string>
+    <string name="viewer_open_on_site">On site</string>
+    <string name="viewer_copy_link">Link</string>
+    <string name="viewer_link_copied">Link copied</string>
+    <string name="viewer_source">Source: %1$s</string>
+    <string name="viewer_tags_count">Tags (%1$d)</string>
+    <string name="viewer_copy_all">Copy all</string>
+    <string name="viewer_all_tags_copied">All tags copied</string>
+    <string name="viewer_comments_count">Comments (%1$d)</string>
+    <string name="viewer_no_comments">No comments yet</string>
+    <string name="viewer_tag_search_only">Search only this tag</string>
+    <string name="viewer_tag_add_current">Add to current search</string>
+    <string name="viewer_tag_exclude">Exclude (-%1$s)</string>
+    <string name="viewer_tag_blacklist">Blacklist permanently</string>
+    <string name="viewer_tag_copy_name">Copy tag name</string>
+    <string name="viewer_tag_copied">Tag copied</string>
+    <string name="viewer_no_image_url">Missing image URL</string>
+    <string name="viewer_opening_story">Opening story… %1$d%%</string>
+    <string name="viewer_loading_original">Loading original (%1$d×%2$d)…</string>
+    <string name="cd_story_tile">Segment %1$d of post #%2$d</string>
+    <string name="viewer_jump_bookmark">To bookmark • %1$d%%</string>
+    <string name="viewer_image_error">Failed to load image</string>
+    <string name="viewer_video_error">Failed to play video</string>
+    <string name="viewer_seek_seconds_pos">+%1$ds</string>
+    <string name="viewer_seek_seconds_neg">%1$ds</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_rewind_5">Rewind 5s</string>
+    <string name="cd_forward_5">Forward 5s</string>
+    <string name="cd_play_pause">Play / Pause</string>
+    <string name="cd_speed">Speed</string>
+    <string name="cd_loop">Loop</string>
+    <string name="cd_sound">Sound</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_api_section">Rule34 API Account</string>
+    <string name="settings_api_connected">Connected • User ID: %1$s</string>
+    <string name="settings_api_change">Change keys</string>
+    <string name="settings_api_logout">Sign out</string>
+    <string name="settings_api_not_set">API keys are not configured. Sign in with User ID and API Key for full feed and comment access.</string>
+    <string name="settings_api_signin">Sign in with API</string>
+
+    <string name="settings_appearance_section">Material 3 Expressive Look</string>
+    <string name="settings_theme_label">App theme</string>
+    <string name="settings_dynamic_color_title">Material You (Dynamic color)</string>
+    <string name="settings_dynamic_color_sub">Matches colors to your Pixel / Android 12+ wallpaper</string>
+    <string name="settings_palette_label">Accent palette</string>
+    <string name="settings_amoled_title">AMOLED pure black</string>
+    <string name="settings_amoled_sub">True black surfaces in dark theme</string>
+
+    <string name="settings_feed_section">Feed &amp; Viewer</string>
+    <string name="settings_columns_label">Grid columns (phone)</string>
+    <string name="settings_columns_chip">%1$d cols</string>
+    <string name="settings_staggered_title">Masonry grid</string>
+    <string name="settings_staggered_sub">Preserve original art aspect ratios in the feed</string>
+    <string name="settings_badges_title">Card badges</string>
+    <string name="settings_badges_sub">Show score, download status, and quick favorite button</string>
+    <string name="settings_random_fab_title">Random post button</string>
+    <string name="settings_random_fab_sub">Show the floating random-post button in the feed</string>
+    <string name="settings_original_hd_title">Open originals (HD) by default</string>
+    <string name="settings_original_hd_sub">Highest quality in the viewer (uses more data)</string>
+    <string name="settings_autoplay_video_title">Autoplay videos</string>
+    <string name="settings_autoplay_video_sub">Start MP4 / WebM automatically in fullscreen</string>
+    <string name="settings_mute_video_title">Mute videos by default</string>
+    <string name="settings_mute_video_sub">Convenient for quiet viewing — unmute in one tap</string>
+    <string name="settings_slideshow_label">Slideshow interval</string>
+    <string name="settings_seconds_chip">%1$ds</string>
+
+    <string name="settings_privacy_section">Privacy</string>
+    <string name="settings_blur_title">Feed blur mode</string>
+    <string name="settings_blur_sub">Blurs previews in feed and favorites (also toggled from the header)</string>
+    <string name="settings_flag_secure_title">Hide in recents (FLAG_SECURE)</string>
+    <string name="settings_flag_secure_sub">Hides app preview in task switcher and blocks screenshots</string>
+
+    <string name="settings_blacklist_section">Tag Blacklist</string>
+    <string name="settings_blacklist_desc">These tags are automatically excluded from all searches and the feed.</string>
+    <string name="settings_blacklist_placeholder">Add tag…</string>
+    <string name="settings_blacklist_presets">Quick add:</string>
+
+    <string name="settings_storage_section">Storage &amp; About</string>
+    <string name="settings_image_cache">Image cache</string>
+    <string name="settings_size_mb">%.1f MB</string>
+    <string name="settings_size_kb">%.1f KB</string>
+    <string name="settings_size_b">%1$d B</string>
 </resources>

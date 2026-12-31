@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Exprule</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_feed">Лента</string>
+    <string name="tab_explore">Поиск</string>
+    <string name="tab_favorites">Избранное</string>
+    <string name="tab_settings">Настройки</string>
+
+    <!-- Common Actions -->
+    <string name="action_open">Открыть</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_reset">Сброс</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_remove">Убрать</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_back">Назад</string>
+    <string name="action_hide">Скрыть</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_download">Скачать</string>
+    <string name="action_downloaded">Скачано</string>
+    <string name="action_unknown">неизвестно</string>
+
+    <!-- Theme Palettes & Modes -->
+    <string name="palette_cookie_mint">Печенька</string>
+    <string name="palette_sky_ocean">Небо</string>
+    <string name="palette_berry_pop">Ягода</string>
+    <string name="palette_amber_glow">Янтарь</string>
+
+    <string name="theme_system">Система</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <!-- App Language -->
+    <string name="language_title">Язык</string>
+    <string name="language_system">Системный</string>
+    <string name="language_en">English</string>
+    <string name="language_ru">Русский</string>
+
+    <!-- Feed Sort / Rating / Media Filters -->
+    <string name="sort_newest">Новые</string>
+    <string name="sort_top">Топ</string>
+    <string name="sort_updated">Обновл.</string>
+    <string name="sort_random">Случайно</string>
+
+    <string name="rating_all">Все</string>
+    <string name="rating_safe">Safe</string>
+    <string name="rating_questionable">Quest.</string>
+    <string name="rating_explicit">Explicit</string>
+
+    <string name="media_all">Всё</string>
+    <string name="media_images">Картинки</string>
+    <string name="media_stories">Истории</string>
+    <string name="media_animated">GIF / Аним.</string>
+    <string name="media_video">Видео</string>
+
+    <!-- Default Preset Collections -->
+    <string name="preset_highres">High-Res Шедевры</string>
+    <string name="preset_animated">Анимации и GIF</string>
+    <string name="preset_safe">Безопасная лента</string>
+    <string name="preset_video">Видео-клипы</string>
+
+    <!-- ViewModel Snackbars & Errors -->
+    <string name="msg_api_connected">API подключён! Добро пожаловать в Exprule</string>
+    <string name="msg_api_verify_failed">Не удалось проверить API ключи</string>
+    <string name="msg_api_logged_out">Выход из API выполнен</string>
+    <string name="msg_feed_load_failed">Не удалось загрузить ленту</string>
+    <string name="msg_collection_saved">Коллекция «%1$s» сохранена</string>
+    <string name="msg_favorite_added">Добавлено в избранное</string>
+    <string name="msg_favorite_removed">Удалено из избранного</string>
+    <string name="msg_saved_file">Сохранено: %1$s</string>
+    <string name="msg_download_error">Ошибка загрузки: %1$s</string>
+    <string name="msg_share_prepare_error">Не удалось подготовить файл: %1$s</string>
+    <string name="msg_blacklist_added">Тег «%1$s» добавлен в чёрный список</string>
+    <string name="msg_cache_cleared">Кэш изображений очищен</string>
+    <string name="share_post_chooser">Поделиться постом #%1$d</string>
+
+    <!-- API & Download Errors -->
+    <string name="err_api_rejected">API отклонил ключи доступа (HTTP %1$d). Проверь User ID и API Key.</string>
+    <string name="err_api_server">Ошибка сервера Rule34 (HTTP %1$d)</string>
+    <string name="err_api_auth_required">Rule34 API требует действительные User ID и API Key. Получи их в Account → Options на rule34.xxx.</string>
+    <string name="err_api_unexpected">Неожиданный ответ API. Возможно, требуется вход по API Key.</string>
+    <string name="err_api_empty_fields">Заполни оба поля: User ID и API Key.</string>
+    <string name="err_dl_no_url">Нет ссылки на файл</string>
+    <string name="err_dl_empty_body">Пустой ответ сервера</string>
+    <string name="err_dl_mediastore">Не удалось создать запись в галерее</string>
+    <string name="err_dl_stream">Не удалось открыть поток записи</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_title">Вход через Rule34 API</string>
+    <string name="auth_description">Rule34 API требует личные User ID и API Key из настроек аккаунта. Ключи хранятся локально в зашифрованном хранилище устройства.</string>
+    <string name="auth_help_title">Где взять ключи?</string>
+    <string name="auth_help_steps">1. Войди на rule34.xxx и открой Account → Options\n2. Пролистай вниз до API Access Credentials\n3. Скопируй всю строку (&amp;api_key=…&amp;user_id=…) и нажми «Умная вставка» ниже!</string>
+    <string name="auth_smart_paste">Умная вставка</string>
+    <string name="auth_open_site">Открыть сайт</string>
+    <string name="auth_notice_detected">Автоматически распознаны User ID и API Key!</string>
+    <string name="auth_notice_pasted_both">Ключи успешно вставлены из буфера!</string>
+    <string name="auth_notice_pasted_one">Вставлено из буфера обмена</string>
+    <string name="auth_notice_clipboard_empty">Буфер обмена пуст</string>
+    <string name="auth_user_id_placeholder">Например: 1234567</string>
+    <string name="auth_api_key_placeholder">Вставь API Key или всю строку с сайта</string>
+    <string name="auth_toggle_key_visibility">Показать или скрыть ключ</string>
+    <string name="auth_checking">Проверяем ключи…</string>
+    <string name="auth_submit">Проверить и войти</string>
+    <string name="auth_skip">Пропустить пока (только оффлайн / без ключей)</string>
+
+    <!-- Post Grid Card -->
+    <string name="cd_story_post">История #%1$d</string>
+    <string name="cd_regular_post">Пост #%1$d</string>
+    <string name="cd_downloaded">Скачано</string>
+    <string name="cd_favorite_add">В избранное</string>
+    <string name="cd_favorite_remove">Убрать из избранного</string>
+    <string name="cd_has_bookmark">Есть закладка</string>
+    <string name="badge_story">История</string>
+
+    <!-- Feed Screen -->
+    <string name="feed_search_placeholder">Поиск по тегам Rule34…</string>
+    <string name="cd_search_tags">Поиск по тегам</string>
+    <string name="cd_privacy_blur">Быстрое размытие</string>
+    <string name="cd_grid_layout">Вид сетки</string>
+    <string name="cd_remove_tag">Удалить тег</string>
+    <string name="feed_loading">Загружаем ленту…</string>
+    <string name="feed_auth_needed_title">Нужен вход по API</string>
+    <string name="feed_auth_needed_desc">Для загрузки ленты Rule34 укажи User ID и API Key из настроек аккаунта.</string>
+    <string name="feed_auth_button">Ввести API ключи</string>
+    <string name="feed_error_title">Не удалось загрузить</string>
+    <string name="feed_empty_title">Ничего не найдено</string>
+    <string name="feed_empty_tags_desc">По тегам «%1$s» постов нет. Попробуй изменить фильтры или теги.</string>
+    <string name="feed_empty_default_desc">Потяни вниз чтобы обновить ленту или войди через API.</string>
+    <string name="feed_clear_tags">Сбросить теги</string>
+    <string name="cd_scroll_top">Наверх</string>
+    <string name="cd_random_post">Случайный пост</string>
+    <string name="dialog_save_collection_title">Сохранить коллекцию</string>
+    <string name="dialog_save_collection_tags">Теги: %1$s</string>
+    <string name="dialog_save_collection_label">Название коллекции</string>
+
+    <!-- Explore Search Screen -->
+    <string name="search_title">Поиск по тегам</string>
+    <string name="search_placeholder_include">Введи тег или несколько через пробел…</string>
+    <string name="search_placeholder_exclude">Исключить тег (-tag)…</string>
+    <string name="cd_exclude_mode">Режим исключения (-)</string>
+    <string name="cd_include_mode">Режим включения (+)</string>
+    <string name="search_active_tags_hint">Активные теги (нажми чтобы переключить +/-)</string>
+    <string name="search_show_feed">Показать ленту</string>
+    <string name="search_suggestions_title">Подсказки тегов</string>
+    <string name="search_quick_tags_title">Быстрые теги</string>
+    <string name="search_collections_title">Коллекции и пресеты</string>
+    <string name="cd_delete_collection">Удалить коллекцию</string>
+    <string name="search_history_title">Недавние запросы</string>
+    <string name="search_posts_count">%1$s постов</string>
+    <string name="cd_add_tag">Добавить тег</string>
+    <string name="cd_exclude_tag">Исключить тег</string>
+
+    <!-- Favorites Screen -->
+    <string name="favorites_title">Избранное</string>
+    <string name="favorites_sort_score">По рейтингу</string>
+    <string name="favorites_sort_recent">Недавние</string>
+    <string name="favorites_filter_placeholder">Фильтр по тегам или ID…</string>
+    <string name="favorites_empty_title">Избранное пока пусто</string>
+    <string name="favorites_empty_desc">Нажми на сердечко в ленте или в полноэкранном просмотрщике — посты сохранятся локально и будут доступны быстро.</string>
+    <string name="favorites_no_match">По запросу «%1$s» ничего не найдено в избранном</string>
+
+    <!-- Fullscreen Viewer & Story Reader -->
+    <string name="viewer_story_hd_badge">Лента • HD</string>
+    <string name="viewer_wait_story_load">Дождись загрузки истории</string>
+    <string name="viewer_bookmark_removed">Закладка удалена</string>
+    <string name="viewer_bookmark_saved">Закладка сохранена (%1$d%%)</string>
+    <string name="viewer_bookmark_updated">Закладка обновлена (%1$d%%)</string>
+    <string name="cd_bookmark_update_or_remove">Обновить или удалить закладку</string>
+    <string name="cd_bookmark_add">Поставить закладку</string>
+    <string name="viewer_hd_on">Режим оригинала (HD)</string>
+    <string name="viewer_hd_off">Режим быстрого сжатия</string>
+    <string name="cd_hd_original">HD Оригинал</string>
+    <string name="viewer_slideshow_on">Слайд-шоу запущено</string>
+    <string name="viewer_slideshow_off">Слайд-шоу остановлено</string>
+    <string name="cd_slideshow">Слайд-шоу</string>
+    <string name="cd_favorite">Избранное</string>
+    <string name="cd_info_tags">Теги и информация</string>
+    <string name="viewer_post_title">Пост #%1$d</string>
+    <string name="viewer_open_on_site">На сайте</string>
+    <string name="viewer_copy_link">Ссылка</string>
+    <string name="viewer_link_copied">Ссылка скопирована</string>
+    <string name="viewer_source">Источник: %1$s</string>
+    <string name="viewer_tags_count">Теги (%1$d)</string>
+    <string name="viewer_copy_all">Копировать все</string>
+    <string name="viewer_all_tags_copied">Все теги скопированы</string>
+    <string name="viewer_comments_count">Комментарии (%1$d)</string>
+    <string name="viewer_no_comments">Комментариев пока нет</string>
+    <string name="viewer_tag_search_only">Искать только этот тег</string>
+    <string name="viewer_tag_add_current">Добавить к текущему поиску</string>
+    <string name="viewer_tag_exclude">Исключить (-%1$s)</string>
+    <string name="viewer_tag_blacklist">В чёрный список навсегда</string>
+    <string name="viewer_tag_copy_name">Скопировать название</string>
+    <string name="viewer_tag_copied">Тег скопирован</string>
+    <string name="viewer_no_image_url">Нет ссылки на изображение</string>
+    <string name="viewer_opening_story">Открываем историю… %1$d%%</string>
+    <string name="viewer_loading_original">Загружаем оригинал (%1$d×%2$d)…</string>
+    <string name="cd_story_tile">Фрагмент %1$d поста #%2$d</string>
+    <string name="viewer_jump_bookmark">К закладке • %1$d%%</string>
+    <string name="viewer_image_error">Не удалось загрузить изображение</string>
+    <string name="viewer_video_error">Не удалось воспроизвести видео</string>
+    <string name="viewer_seek_seconds_pos">+%1$dс</string>
+    <string name="viewer_seek_seconds_neg">%1$dс</string>
+    <string name="cd_pause">Пауза</string>
+    <string name="cd_play">Воспроизвести</string>
+    <string name="cd_rewind_5">Назад 5 сек</string>
+    <string name="cd_forward_5">Вперёд 5 сек</string>
+    <string name="cd_play_pause">Пауза / Воспроизвести</string>
+    <string name="cd_speed">Скорость</string>
+    <string name="cd_loop">Повтор</string>
+    <string name="cd_sound">Звук</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_api_section">Rule34 API аккаунт</string>
+    <string name="settings_api_connected">Подключено • User ID: %1$s</string>
+    <string name="settings_api_change">Изменить ключи</string>
+    <string name="settings_api_logout">Выйти</string>
+    <string name="settings_api_not_set">API ключи не настроены. Войди через User ID и API Key для полной работы ленты и комментариев.</string>
+    <string name="settings_api_signin">Войти по API</string>
+
+    <string name="settings_appearance_section">Оформление Material 3 Expressive</string>
+    <string name="settings_theme_label">Тема приложения</string>
+    <string name="settings_dynamic_color_title">Material You (Динамические цвета)</string>
+    <string name="settings_dynamic_color_sub">Адаптирует цвета под обои Pixel / Android 12+</string>
+    <string name="settings_palette_label">Фирменная палитра</string>
+    <string name="settings_amoled_title">AMOLED Чёрный фон</string>
+    <string name="settings_amoled_sub">Истинно чёрный фон в тёмной теме</string>
+
+    <string name="settings_feed_section">Лента и просмотрщик</string>
+    <string name="settings_columns_label">Колонок в сетке (телефон)</string>
+    <string name="settings_columns_chip">%1$d кол.</string>
+    <string name="settings_staggered_title">Каскадная сетка (Masonry)</string>
+    <string name="settings_staggered_sub">Сохранять оригинальные пропорции артов в ленте</string>
+    <string name="settings_badges_title">Значки на карточках</string>
+    <string name="settings_badges_sub">Показывать рейтинг, статус скачивания и быстрое избранное</string>
+    <string name="settings_random_fab_title">Кнопка случайного арта</string>
+    <string name="settings_random_fab_sub">Показывать плавающую кнопку рандомного поста в ленте</string>
+    <string name="settings_original_hd_title">Открывать оригиналы (HD) сразу</string>
+    <string name="settings_original_hd_sub">Максимальное качество в просмотрщике (больше трафика)</string>
+    <string name="settings_autoplay_video_title">Автовоспроизведение видео</string>
+    <string name="settings_autoplay_video_sub">Запускать MP4 / WebM автоматически в полноэкранном режиме</string>
+    <string name="settings_mute_video_title">Видео без звука по умолчанию</string>
+    <string name="settings_mute_video_sub">Удобно для тихого просмотра — звук включается одним тапом</string>
+    <string name="settings_slideshow_label">Интервал слайд-шоу</string>
+    <string name="settings_seconds_chip">%1$dс</string>
+
+    <string name="settings_privacy_section">Приватность</string>
+    <string name="settings_blur_title">Режим размытия ленты</string>
+    <string name="settings_blur_sub">Блюрит превью в ленте и избранном (также переключается в шапке)</string>
+    <string name="settings_flag_secure_title">Скрыть экран в недавних (FLAG_SECURE)</string>
+    <string name="settings_flag_secure_sub">Скрывает превью приложения в переключателе задач и блокирует скриншоты</string>
+
+    <string name="settings_blacklist_section">Чёрный список тегов</string>
+    <string name="settings_blacklist_desc">Эти теги автоматически исключаются из всех поисковых запросов и ленты.</string>
+    <string name="settings_blacklist_placeholder">Добавить тег…</string>
+    <string name="settings_blacklist_presets">Быстро добавить:</string>
+
+    <string name="settings_storage_section">Хранилище и О приложении</string>
+    <string name="settings_image_cache">Кэш изображений</string>
+    <string name="settings_size_mb">%.1f МБ</string>
+    <string name="settings_size_kb">%.1f КБ</string>
+    <string name="settings_size_b">%1$d Б</string>
+</resources>
